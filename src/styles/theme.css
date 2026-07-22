@@ -41,6 +41,17 @@
   --warn: var(--yellow);
   --danger: var(--orange);
 
+  /* ---- signature background glow ----
+     The PV screens are solid black with a huge Voltage-Purple ellipse behind
+     them (2920x1600, 40% opacity, 800px layer blur, centred ~415px above the
+     top edge). Reproduced here as an equivalent radial falloff. */
+  --bg-glow: radial-gradient(
+    ellipse 140% 105% at 50% -32%,
+    rgba(108, 79, 255, 0.40) 0%,
+    rgba(108, 79, 255, 0.14) 42%,
+    rgba(108, 79, 255, 0) 70%
+  );
+
   /* ---- type: real brand faces, with fallbacks until the licensed files ship ---- */
   --font-sans: 'PV Onsite', 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'PV Onsite Mono', ui-monospace, SFMono-Regular, monospace;
@@ -59,7 +70,10 @@ body {
   /* PV "Small - Regular" 14/16 is the UI body size */
   font-size: 14px;
   line-height: 16px;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
@@ -71,7 +85,9 @@ body {
 .navbar {
   display: flex; align-items: center; gap: 24px;
   height: 64px; padding: 0 24px;
-  background: #08070c;
+  /* translucent so the background glow reads through, as it does in the design */
+  background: rgba(8, 7, 12, 0.55);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
   position: sticky; top: 0; z-index: 20;
 }
@@ -161,6 +177,7 @@ body {
   padding: 9px 16px; border-radius: 10px;
   font: inherit; font-weight: 600; font-size: 13.5px;
   border: 1px solid transparent; cursor: pointer;
+  white-space: nowrap;
   transition: background 0.12s, border-color 0.12s, opacity 0.12s;
 }
 .btn-sm { padding: 6px 12px; font-size: 12.5px; }
