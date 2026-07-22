@@ -1,0 +1,19 @@
+{
+  "name": "prototype",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Base prototype codebase edited by the AI. Standard React + Vite layout; the studio compiles it with esbuild for the live preview. Can also run standalone with `npm install && npm run dev`.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.7"
+  }
+}
