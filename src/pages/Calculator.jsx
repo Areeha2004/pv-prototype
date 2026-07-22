@@ -1,7 +1,8 @@
-// AI-EDITABLE — Power sizing calculator: pick a power system + redundancy,
-// enter the IT load, and see required capacity, phase current, units and an
-// estimated cost, with a sizing breakdown. Backed by the mock api (src/mock).
-import { useEffect, useMemo, useState } from 'react'
+// AI-EDITABLE — UPS sizing page. Inputs mirror the real SizingInput contract
+// (loadKw, runtimeMinutes, voltageProfile, modbusTcpIp, room) and the results
+// mirror SizingOutput (rackCount, moduleCount, totalWeightKg, padCoverageM2,
+// layout, floorWeight). Backed by the mock api (src/mock).
+import { useEffect, useState } from 'react'
 import Card, { StatCard } from '../components/Card.jsx'
 import Table from '../components/Table.jsx'
 import Input from '../components/Input.jsx'
@@ -9,90 +10,111 @@ import Select from '../components/Select.jsx'
 import Form, { FormRow } from '../components/Form.jsx'
 import { api } from '../mock/api.js'
 
-const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 })
-const kw = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' kW'
+const kg = (n) => Number(n).toLocaleString('en-US') + ' kg'
 
 export default function Calculator() {
-  const [systems, setSystems] = useState([])
-  const [modes, setModes] = useState([])
-  const [systemId, setSystemId] = useState('')
-  const [modeId, setModeId] = useState('N+1')
-  const [load, setLoad] = useState(4800)
-  const [pf, setPf] = useState(0.9)
+  const [profiles, setProfiles] = useState([])
+  const [rooms, setRooms] = useState([])
+  const [input, setInput] = useState({
+    loadKw: 250,
+    runtimeMinutes: 15,
+    voltageProfile: '400V',
+    modbusTcpIp: false,
+    room: { lengthM: 10, widthM: 6, floorRatingKgPerM2: 750 },
+  })
+  const [result, setResult] = useState(null)
 
   useEffect(() => {
-    Promise.all([api.getPowerSystems(), api.getRedundancyModes()]).then(([sys, md]) => {
-      setSystems(sys)
-      setModes(md)
-      if (sys.length) setSystemId(sys[0].id)
+    Promise.all([api.getVoltageProfiles(), api.getRoomPresets()]).then(([p, r]) => {
+      setProfiles(p)
+      setRooms(r)
     })
   }, [])
 
-  const system = systems.find((s) => s.id === systemId)
-  const mode = modes.find((m) => m.id === modeId)
+  useEffect(() => {
+    api.computeSizing(input).then(setResult)
+  }, [input])
 
-  const result = useMemo(() => {
-    if (!system || !mode) return null
-    const itLoad = Math.max(0, Number(load) || 0)
-    const powerFactor = Math.min(1, Math.max(0.5, Number(pf) || 0.9))
-    const redundancyFactor = mode.factor
-    const withRedundancy = itLoad * redundancyFactor
-    const required = withRedundancy / (system.efficiency / 100)
-    const current = (required * 1000) / (Math.sqrt(3) * system.voltage * powerFactor)
-    const units = Math.max(1, Math.ceil(required / system.unitCapacityKw))
-    const cost = required * system.costPerKw
-    const breakdown = [
-      { id: 1, item: 'IT load', detail: 'Entered load', value: kw(itLoad) },
-      { id: 2, item: 'Redundancy', detail: mode.label, value: '×' + redundancyFactor },
-      { id: 3, item: 'Efficiency', detail: system.label + ' @ ' + system.efficiency + '%', value: kw(required - withRedundancy) + ' losses' },
-      { id: 4, item: 'Required capacity', detail: 'After redundancy + losses', value: kw(required) },
-      { id: 5, item: 'Phase current', detail: system.voltage + ' V, pf ' + powerFactor, value: Math.round(current).toLocaleString() + ' A' },
-      { id: 6, item: 'Units', detail: system.unitCapacityKw + ' kW each', value: units + ' × ' + system.label.split(' — ')[0] },
-    ]
-    return { required, current, units, cost, breakdown }
-  }, [system, mode, load, pf])
+  const set = (patch) => setInput((prev) => ({ ...prev, ...patch }))
+  const setRoom = (patch) => setInput((prev) => ({ ...prev, room: { ...prev.room, ...patch } }))
 
   return (
     <>
-      <Card title="Sizing inputs">
+      <Card title="UPS configuration">
+        <Form onSubmit={() => {}}>
+          <FormRow>
+            <Input label="Load (kW)" type="number" min="1" max="10000" step="10" value={input.loadKw} onChange={(e) => set({ loadKw: Number(e.target.value) })} />
+            <Input label="Runtime (minutes)" type="number" min="1" max="480" step="5" value={input.runtimeMinutes} onChange={(e) => set({ runtimeMinutes: Number(e.target.value) })} />
+          </FormRow>
+          <FormRow>
+            <Select
+              label="Voltage profile"
+              value={input.voltageProfile}
+              onChange={(e) => set({ voltageProfile: e.target.value })}
+              options={profiles.map((p) => ({ value: p, label: p }))}
+            />
+            <Select
+              label="Modbus TCP/IP monitoring"
+              value={input.modbusTcpIp ? 'yes' : 'no'}
+              onChange={(e) => set({ modbusTcpIp: e.target.value === 'yes' })}
+              options={[{ value: 'no', label: 'Disabled' }, { value: 'yes', label: 'Enabled' }]}
+            />
+          </FormRow>
+        </Form>
+      </Card>
+
+      <Card title="Room">
         <Form onSubmit={() => {}}>
           <FormRow>
             <Select
-              label="Power system"
-              value={systemId}
-              onChange={(e) => setSystemId(e.target.value)}
-              options={systems.map((s) => ({ value: s.id, label: `${s.label} · ${s.efficiency}%` }))}
+              label="Preset"
+              value=""
+              onChange={(e) => {
+                const r = rooms.find((x) => x.id === e.target.value)
+                if (r) setRoom({ lengthM: r.lengthM, widthM: r.widthM, floorRatingKgPerM2: r.floorRatingKgPerM2 })
+              }}
+              options={[{ value: '', label: 'Choose a preset…' }, ...rooms.map((r) => ({ value: r.id, label: r.label }))]}
             />
-            <Select
-              label="Redundancy"
-              value={modeId}
-              onChange={(e) => setModeId(e.target.value)}
-              options={modes.map((m) => ({ value: m.id, label: m.label }))}
-            />
+            <Input label="Length (m)" type="number" min="1" step="0.5" value={input.room.lengthM} onChange={(e) => setRoom({ lengthM: Number(e.target.value) })} />
           </FormRow>
           <FormRow>
-            <Input label="IT load (kW)" type="number" min="0" step="100" value={load} onChange={(e) => setLoad(e.target.value)} />
-            <Input label="Power factor" type="number" min="0.5" max="1" step="0.01" value={pf} onChange={(e) => setPf(e.target.value)} />
+            <Input label="Width (m)" type="number" min="1" step="0.5" value={input.room.widthM} onChange={(e) => setRoom({ widthM: Number(e.target.value) })} />
+            <Input label="Floor rating (kg/m²)" type="number" min="1" step="50" value={input.room.floorRatingKgPerM2} onChange={(e) => setRoom({ floorRatingKgPerM2: Number(e.target.value) })} />
           </FormRow>
         </Form>
       </Card>
 
       {result && (
         <>
-          <div className="stat-grid stat-grid-3">
-            <StatCard label="Required capacity" value={kw(result.required)} delta={mode.label + ' redundancy'} />
-            <StatCard label="Phase current" value={Math.round(result.current).toLocaleString() + ' A'} delta={system.voltage + ' V'} />
-            <StatCard label="Estimated cost" value={money(result.cost)} delta={result.units + ' unit(s)'} />
+          <div className="stat-grid">
+            <StatCard label="Racks" value={result.rackCount} delta={`${result.moduleCount} modules total`} />
+            <StatCard label="Modules" value={result.moduleCount} delta={`${result.powerModules} power · ${result.batteryModules} battery`} />
+            <StatCard label="Total weight" value={kg(result.totalWeightKg)} />
+            <StatCard label="Pad coverage" value={result.padCoverageM2 + ' m²'} delta={`room is ${(input.room.lengthM * input.room.widthM).toFixed(1)} m²`} />
           </div>
 
-          <Card title="Sizing breakdown">
+          <Card title="Floor weight check">
+            <div className="floor-check">
+              <div>
+                <div className="stat-label">Imposed load</div>
+                <div className="stat-value" style={{ fontSize: 40, lineHeight: '46px' }}>{result.floorWeight.imposedKgPerM2} <span style={{ fontSize: 16 }}>kg/m²</span></div>
+                <div className="stat-delta">Floor rated for {result.floorWeight.ratingKgPerM2} kg/m²</div>
+              </div>
+              <span className={'badge ' + (result.floorWeight.valid ? 'badge-installed' : 'badge-error')}>
+                {result.floorWeight.valid ? 'WITHIN RATING' : 'EXCEEDS RATING'}
+              </span>
+            </div>
+          </Card>
+
+          <Card title="Rack layout">
             <Table
               columns={[
-                { key: 'item', label: 'Step' },
-                { key: 'detail', label: 'Basis' },
-                { key: 'value', label: 'Result', align: 'right' },
+                { key: 'row', label: 'Row' },
+                { key: 'col', label: 'Position' },
+                { key: 'modules', label: 'Modules', align: 'right' },
               ]}
-              rows={result.breakdown}
+              rows={result.layout.map((c, i) => ({ id: i, ...c }))}
+              empty="Nothing to lay out"
             />
           </Card>
         </>

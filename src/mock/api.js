@@ -1,23 +1,66 @@
 // AI-EDITABLE — mock API service. Simulates a backend with latency.
 // All functions are async and return copies, like a real HTTP client would.
+// Shapes mirror the real app's contracts so screens port cleanly.
 //
-//   api.getStats()            -> { pipelineValue, activeProposals, totalCapacityMw, winRate, ...deltas }
-//   api.getProjects()         -> [{ id, client, site, capacityKw, voltage, status, value }]
-//   api.addProject(project)   -> created project (id assigned)
-//   api.getProposals()        -> [{ id, client, date, amount, status }]
-//   api.getPowerSystems()     -> [{ id, label, voltage, efficiency, unitCapacityKw, costPerKw }]
-//   api.getRedundancyModes()  -> [{ id, label, factor }]
+//   api.getStats()                 -> { pipelineValue, activeProjects, totalCapacityMw, winRate, ...deltas }
+//   api.getProjects(status?)       -> [{ id, name, address, contactPerson, modules, date, status }]
+//   api.addProject(project)        -> created project
+//   api.getProjectStatuses()       -> ['QUOTE SENT', 'PO RECEIVED', ...]
+//   api.getDocuments(projectId?)   -> [{ id, projectId, name, type, format, createdAt }]
+//
+//   UPS sizing (SizingInput -> SizingOutput):
+//   api.getVoltageProfiles()       -> ['208V','400V','480V']
+//   api.getRoomPresets()           -> [{ id, label, lengthM, widthM, floorRatingKgPerM2 }]
+//   api.computeSizing(input)       -> { rackCount, moduleCount, totalWeightKg, padCoverageM2, layout, floorWeight }
+//
 //   Battery telemetry (prototype states: all-good / charging / error / no-event):
-//   api.getBatteryUnits(state?) -> [{ id, site, model, state, soc, voltage, currentA, tempC, runtimeMin, cycles, lastEvent, updated }]
-//   api.getBatteryUnit(id)      -> one unit (or null)
-//   api.getBatteryHistory(id)   -> [{ t, soc }]
-//   api.getBatteryEvents(unit?) -> [{ id, unit, site, severity, message, at }]
-//   api.getBatteryStates()      -> [{ id, label, tone }]
-//   api.getBatterySummary()     -> { total, allGood, charging, error, noEvent, avgSoc }
+//   api.getBatteryUnits(state?) · getBatteryUnit(id) · getBatteryHistory(id)
+//   api.getBatteryEvents(unit?) · getBatteryStates() · getBatterySummary()
 
-import { stats, projects, proposals, powerSystems, redundancyModes, batteryUnits, batteryHistory, batteryEvents, batteryStates } from './data.js'
+import {
+  stats, projects, projectStatuses, documents,
+  voltageProfiles, roomPresets, sizingSpec,
+  batteryUnits, batteryHistory, batteryEvents, batteryStates,
+} from './data.js'
 
 const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Prototype sizing engine. Mirrors the SizingOutput contract; the real
+// implementation lives in the production API.
+function sizing({ loadKw, runtimeMinutes, voltageProfile, room }) {
+  const spec = sizingSpec
+  const powerModules = Math.ceil((Number(loadKw) || 0) / spec.powerModuleKw)
+  const energyKwh = ((Number(loadKw) || 0) * (Number(runtimeMinutes) || 0)) / 60
+  const batteryModules = Math.ceil(energyKwh / spec.batteryModuleKwh)
+  const moduleCount = powerModules + batteryModules
+  const rackCount = Math.max(1, Math.ceil(moduleCount / spec.modulesPerRack))
+  const totalWeightKg = moduleCount * spec.moduleWeightKg + rackCount * spec.rackWeightKg
+  const padCoverageM2 = Number((rackCount * spec.rackFootprintM2).toFixed(2))
+
+  // rack layout grid for the output screen visualisation
+  const perRow = Math.min(rackCount, 6)
+  const layout = []
+  let left = moduleCount
+  for (let i = 0; i < rackCount; i++) {
+    const modules = Math.min(spec.modulesPerRack, left)
+    left -= modules
+    layout.push({ row: Math.floor(i / perRow), col: i % perRow, modules })
+  }
+
+  const imposedKgPerM2 = padCoverageM2 ? Number((totalWeightKg / padCoverageM2).toFixed(1)) : 0
+  const ratingKgPerM2 = Number(room?.floorRatingKgPerM2) || 0
+  return {
+    rackCount,
+    moduleCount,
+    powerModules,
+    batteryModules,
+    totalWeightKg: Math.round(totalWeightKg),
+    padCoverageM2,
+    voltageProfile,
+    layout,
+    floorWeight: { imposedKgPerM2, ratingKgPerM2, valid: ratingKgPerM2 > 0 && imposedKgPerM2 <= ratingKgPerM2 },
+  }
+}
 
 export const api = {
   async getStats() {
@@ -25,36 +68,50 @@ export const api = {
     return { ...stats }
   },
 
-  async getProjects() {
+  async getProjects(status) {
     await delay()
-    return projects.map((p) => ({ ...p }))
+    const list = projects.map((p) => ({ ...p }))
+    return status ? list.filter((p) => p.status === status) : list
   },
 
   async addProject(project) {
     await delay(200)
     const created = {
-      id: Math.max(0, ...projects.map((p) => p.id)) + 1,
-      status: 'Proposal',
-      value: 0,
+      id: 'PRJ-' + (1048 + projects.length + 1),
+      status: 'QUOTE SENT',
+      modules: 0,
+      date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }),
       ...project,
     }
     projects.unshift(created)
     return { ...created }
   },
 
-  async getProposals() {
+  async getProjectStatuses() {
+    await delay(100)
+    return [...projectStatuses]
+  },
+
+  async getDocuments(projectId) {
     await delay()
-    return proposals.map((p) => ({ ...p }))
+    const list = documents.map((d) => ({ ...d }))
+    return projectId ? list.filter((d) => d.projectId === projectId) : list
   },
 
-  async getPowerSystems() {
-    await delay(150)
-    return powerSystems.map((p) => ({ ...p }))
+  // ---- UPS sizing ----
+  async getVoltageProfiles() {
+    await delay(100)
+    return [...voltageProfiles]
   },
 
-  async getRedundancyModes() {
+  async getRoomPresets() {
     await delay(120)
-    return redundancyModes.map((r) => ({ ...r }))
+    return roomPresets.map((r) => ({ ...r }))
+  },
+
+  async computeSizing(input) {
+    await delay(220)
+    return sizing(input)
   },
 
   // ---- battery telemetry ----

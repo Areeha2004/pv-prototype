@@ -259,6 +259,20 @@ body {
 .badge-design { background: rgba(108, 79, 255, 0.1); color: #b7a6ff; }
 .badge-lost, .badge-overdue, .badge-past-due { background: rgba(255, 69, 96, 0.14); color: var(--danger); }
 .badge-churned { background: var(--surface-2); color: var(--faint); }
+/* project pipeline statuses (real ProjectStatus union) */
+.badge-quote-sent { background: var(--primary-soft); color: var(--lt-purple); }
+.badge-po-received { background: rgba(0, 163, 228, 0.15); color: var(--lt-blue); }
+.badge-processing { background: rgba(255, 191, 16, 0.14); color: var(--yellow); }
+.badge-shipped { background: rgba(255, 65, 0, 0.14); color: #ff8a5c; }
+.badge-installed { background: rgba(0, 166, 83, 0.16); color: #3ddc84; }
+/* document types */
+.badge-proposal_quote { background: var(--primary-soft); color: var(--lt-purple); }
+.badge-technical_data_sheet { background: rgba(0, 163, 228, 0.15); color: var(--lt-blue); }
+.badge-warranty_terms { background: rgba(216, 255, 165, 0.14); color: var(--lt-green); }
+
+/* floor-weight check */
+.floor-check { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+
 /* battery telemetry states */
 .badge-all-good { background: rgba(0, 196, 106, 0.14); color: var(--ok); }
 .badge-charging { background: var(--primary-soft); color: var(--lt-purple); }

@@ -1,62 +1,78 @@
 // AI-EDITABLE — mock database records. Plain in-memory data; safe to change
-// values. Domain: Proper Voltage — data-center power systems sales & proposals.
-// NOTE: prototype mock data only — not production.
+// values. Domain: Proper Voltage — data-center UPS sales, sizing & proposals.
+//
+// Field shapes mirror the real app's contracts (@pv/shared) so screens built
+// here map cleanly onto production types:
+//   project  -> ProjectCardVM  { id, name, address, contactPerson, modules, date, status }
+//   sizing   -> SizingInput/SizingOutput (loadKw, runtimeMinutes, voltageProfile, room…)
+//   document -> GeneratedDocument { type, format, … }
+// Battery telemetry is prototype-only (no production contract yet).
+//
+// NOTE: prototype mock data only — not production, not real device telemetry.
+
+// Sales pipeline stages, matching the real ProjectStatus union.
+export const projectStatuses = ['QUOTE SENT', 'PO RECEIVED', 'PROCESSING', 'SHIPPED', 'INSTALLED']
 
 export const stats = {
   pipelineValue: 4820000,
   pipelineDelta: '+8.2% vs last quarter',
-  activeProposals: 17,
-  proposalsDelta: '+3 this month',
+  activeProjects: 17,
+  projectsDelta: '+3 this month',
   totalCapacityMw: 62.5,
   capacityDelta: 'across 17 sites',
   winRate: 41,
   winRateDelta: '+4 pts vs last quarter',
 }
 
-// Data-center power projects (each a proposal opportunity).
+// Projects — shape matches ProjectCardVM in the real web app.
 export const projects = [
-  { id: 1, client: 'Aureon Cloud', site: 'Reno DC-2', capacityKw: 4800, voltage: 480, status: 'Proposal', value: 612000 },
-  { id: 2, client: 'Northgate Hosting', site: 'Dallas East', capacityKw: 2400, voltage: 400, status: 'Won', value: 318000 },
-  { id: 3, client: 'Helix Compute', site: 'Ashburn 7', capacityKw: 9600, voltage: 480, status: 'In review', value: 1240000 },
-  { id: 4, client: 'Beacon Systems', site: 'Phoenix West', capacityKw: 1600, voltage: 400, status: 'Design', value: 214000 },
-  { id: 5, client: 'Orbital Data', site: 'Quincy 3', capacityKw: 6000, voltage: 480, status: 'Proposal', value: 795000 },
-  { id: 6, client: 'Vertex AI Labs', site: 'Austin Node', capacityKw: 12000, voltage: 480, status: 'In review', value: 1560000 },
-  { id: 7, client: 'Clearwater Colo', site: 'Tampa 1', capacityKw: 800, voltage: 208, status: 'Lost', value: 96000 },
-  { id: 8, client: 'Summit Networks', site: 'Denver Peak', capacityKw: 3200, voltage: 400, status: 'Won', value: 402000 },
+  { id: 'PRJ-1041', name: 'Big Data Center', address: 'Happy Street 8, NY', contactPerson: 'Sarah Adams', modules: 6, date: '14th April', status: 'QUOTE SENT' },
+  { id: 'PRJ-1042', name: 'Aureon Cloud DC-2', address: '1200 Sierra Way, Reno NV', contactPerson: 'Jordan Ellery', modules: 12, date: '2nd May', status: 'PO RECEIVED' },
+  { id: 'PRJ-1043', name: 'Northgate Hosting', address: '44 Commerce Dr, Dallas TX', contactPerson: 'Priya Nair', modules: 4, date: '9th May', status: 'PROCESSING' },
+  { id: 'PRJ-1044', name: 'Helix Compute Ashburn', address: '7 Beaumont Ave, Ashburn VA', contactPerson: 'Marcus Bell', modules: 24, date: '21st May', status: 'QUOTE SENT' },
+  { id: 'PRJ-1045', name: 'Beacon Systems West', address: '910 Palo Verde, Phoenix AZ', contactPerson: 'Sofia Marchetti', modules: 4, date: '3rd June', status: 'SHIPPED' },
+  { id: 'PRJ-1046', name: 'Orbital Data Quincy', address: '18 River Rd, Quincy WA', contactPerson: 'David Okafor', modules: 14, date: '11th June', status: 'PROCESSING' },
+  { id: 'PRJ-1047', name: 'Vertex AI Labs', address: '500 Congress Ave, Austin TX', contactPerson: 'Amelia Chen', modules: 30, date: '19th June', status: 'INSTALLED' },
+  { id: 'PRJ-1048', name: 'Summit Networks', address: '77 Peak Blvd, Denver CO', contactPerson: 'Liam Novak', modules: 8, date: '28th June', status: 'INSTALLED' },
 ]
 
-// Recent proposal documents sent to clients.
-export const proposals = [
-  { id: 'PRO-2041', client: 'Helix Compute', date: '2026-07-02', amount: 1240000, status: 'In review' },
-  { id: 'PRO-2042', client: 'Aureon Cloud', date: '2026-07-03', amount: 612000, status: 'Sent' },
-  { id: 'PRO-2043', client: 'Northgate Hosting', date: '2026-06-28', amount: 318000, status: 'Won' },
-  { id: 'PRO-2044', client: 'Orbital Data', date: '2026-07-05', amount: 795000, status: 'Sent' },
-  { id: 'PRO-2045', client: 'Vertex AI Labs', date: '2026-07-06', amount: 1560000, status: 'In review' },
-  { id: 'PRO-2046', client: 'Summit Networks', date: '2026-06-20', amount: 402000, status: 'Won' },
-  { id: 'PRO-2047', client: 'Clearwater Colo', date: '2026-06-15', amount: 96000, status: 'Lost' },
+// Generated documents — GeneratedDocument.type / .format in the real contract.
+export const documentTypes = ['PROPOSAL_QUOTE', 'TECHNICAL_DATA_SHEET', 'WARRANTY_TERMS']
+export const documents = [
+  { id: 'DOC-5001', projectId: 'PRJ-1041', name: 'Proposal quote — Big Data Center', type: 'PROPOSAL_QUOTE', format: 'PDF', createdAt: '2026-07-02T10:15:00Z' },
+  { id: 'DOC-5002', projectId: 'PRJ-1042', name: 'Technical data sheet — Aureon DC-2', type: 'TECHNICAL_DATA_SHEET', format: 'PDF', createdAt: '2026-07-04T14:02:00Z' },
+  { id: 'DOC-5003', projectId: 'PRJ-1044', name: 'Proposal quote — Helix Ashburn', type: 'PROPOSAL_QUOTE', format: 'PDF', createdAt: '2026-07-06T09:40:00Z' },
+  { id: 'DOC-5004', projectId: 'PRJ-1047', name: 'Warranty terms — Vertex AI Labs', type: 'WARRANTY_TERMS', format: 'DOC', createdAt: '2026-06-20T16:25:00Z' },
+  { id: 'DOC-5005', projectId: 'PRJ-1046', name: 'Rack layout — Orbital Quincy', type: 'TECHNICAL_DATA_SHEET', format: 'CAD', createdAt: '2026-07-11T11:05:00Z' },
 ]
 
-// Power system catalog — the "voltage records" the sizing calculator uses.
-// costPerKw and efficiency drive the estimate; do not redesign the shape.
-export const powerSystems = [
-  { id: 'ups-modular-480', label: 'Modular UPS — 480V', voltage: 480, efficiency: 97, unitCapacityKw: 750, costPerKw: 300 },
-  { id: 'ups-modular-400', label: 'Modular UPS — 400V', voltage: 400, efficiency: 96, unitCapacityKw: 500, costPerKw: 320 },
-  { id: 'ups-mono-480', label: 'Monolithic UPS — 480V', voltage: 480, efficiency: 95, unitCapacityKw: 1200, costPerKw: 265 },
-  { id: 'busway-400', label: 'Busway distribution — 400V', voltage: 400, efficiency: 99, unitCapacityKw: 630, costPerKw: 180 },
-  { id: 'pdu-208', label: 'Rack PDU bank — 208V', voltage: 208, efficiency: 98, unitCapacityKw: 120, costPerKw: 210 },
-]
+// ---------------------------------------------------------------------------
+// UPS SIZING — mirrors SizingInput / SizingOutput in @pv/shared.
+// ---------------------------------------------------------------------------
 
-// Redundancy options — validation limits for the sizing calculator.
-export const redundancyModes = [
-  { id: 'N', label: 'N (no redundancy)', factor: 1 },
-  { id: 'N+1', label: 'N+1', factor: 1.34 },
-  { id: '2N', label: '2N (full redundancy)', factor: 2 },
+export const voltageProfiles = ['208V', '400V', '480V']
+
+// Engineering constants the prototype sizing engine uses.
+export const sizingSpec = {
+  powerModuleKw: 50,        // rated kW per power module
+  batteryModuleKwh: 5,      // usable kWh per battery module
+  modulesPerRack: 6,
+  moduleWeightKg: 38,
+  rackWeightKg: 180,
+  rackFootprintM2: 0.86,    // ~1.2m x 0.72m
+}
+
+// Saved room presets for the sizing screen.
+export const roomPresets = [
+  { id: 'small', label: 'Small room — 6 x 4 m', lengthM: 6, widthM: 4, floorRatingKgPerM2: 500 },
+  { id: 'medium', label: 'Medium hall — 10 x 6 m', lengthM: 10, widthM: 6, floorRatingKgPerM2: 750 },
+  { id: 'large', label: 'Large hall — 16 x 10 m', lengthM: 16, widthM: 10, floorRatingKgPerM2: 1000 },
 ]
 
 // ---------------------------------------------------------------------------
 // BATTERY TELEMETRY — prototype states for the telemetry screens.
-// The four states the prototype must be able to show: all-good, charging,
-// error, no-event. Dummy data only; not real device telemetry.
+// The four states the prototype must show: all-good, charging, error, no-event.
+// Dummy data only; not real device telemetry.
 // ---------------------------------------------------------------------------
 
 export const batteryStates = [
@@ -66,7 +82,6 @@ export const batteryStates = [
   { id: 'no-event', label: 'No event', tone: 'idle' },
 ]
 
-// One record per battery cabinet on a site.
 export const batteryUnits = [
   { id: 'BAT-01', site: 'Reno DC-2', model: 'PV LiFePO4 400', state: 'All good', soc: 98, voltage: 52.4, currentA: -2.1, tempC: 24, runtimeMin: 186, cycles: 412, lastEvent: '—', updated: '2026-07-22T09:41:00Z' },
   { id: 'BAT-02', site: 'Dallas East', model: 'PV LiFePO4 200', state: 'Charging', soc: 64, voltage: 54.9, currentA: 38.6, tempC: 29, runtimeMin: 112, cycles: 288, lastEvent: 'Charge started 12:04', updated: '2026-07-22T12:06:00Z' },
@@ -77,7 +92,6 @@ export const batteryUnits = [
   { id: 'BAT-07', site: 'Denver Peak', model: 'PV LiFePO4 200', state: 'Error', soc: 0, voltage: 0, currentA: 0, tempC: 19, runtimeMin: 0, cycles: 1502, lastEvent: 'Comms lost 04:12', updated: '2026-07-22T04:12:00Z' },
 ]
 
-// Recent state-of-charge history per unit (hourly), for trend charts.
 export const batteryHistory = {
   'BAT-01': [{ t: '06:00', soc: 99 }, { t: '07:00', soc: 99 }, { t: '08:00', soc: 98 }, { t: '09:00', soc: 98 }, { t: '10:00', soc: 98 }, { t: '11:00', soc: 98 }, { t: '12:00', soc: 98 }],
   'BAT-02': [{ t: '06:00', soc: 88 }, { t: '07:00', soc: 71 }, { t: '08:00', soc: 55 }, { t: '09:00', soc: 42 }, { t: '10:00', soc: 48 }, { t: '11:00', soc: 56 }, { t: '12:00', soc: 64 }],
@@ -88,7 +102,6 @@ export const batteryHistory = {
   'BAT-07': [{ t: '06:00', soc: 33 }, { t: '07:00', soc: 21 }, { t: '08:00', soc: 9 }, { t: '09:00', soc: 0 }, { t: '10:00', soc: 0 }, { t: '11:00', soc: 0 }, { t: '12:00', soc: 0 }],
 }
 
-// Event log across the fleet.
 export const batteryEvents = [
   { id: 'EV-9001', unit: 'BAT-03', site: 'Ashburn 7', severity: 'Error', message: 'Cell imbalance detected on string 2', at: '2026-07-22T09:41:00Z' },
   { id: 'EV-9002', unit: 'BAT-07', site: 'Denver Peak', severity: 'Error', message: 'Communications lost with BMS', at: '2026-07-22T04:12:00Z' },
