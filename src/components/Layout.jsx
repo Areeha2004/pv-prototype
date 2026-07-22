@@ -1,44 +1,36 @@
-// AI-EDITABLE — shared app layout: sidebar navigation + topbar + content area.
-import { useState } from 'react'
-
-export default function Layout({ nav = [], active, onNavigate, title, children }) {
-  const [collapsed, setCollapsed] = useState(false)
+// AI-EDITABLE — shared app layout: top navbar + page header + content area.
+export default function Layout({ nav = [], active, onNavigate, title, actions, children }) {
   return (
     <div className="layout">
-      <aside className={`sidebar${collapsed ? ' collapsed' : ''}`}>
-        <div className="sidebar-brand">
-          <span className="sidebar-logo">PV</span>
-          <span>Proper Voltage</span>
+      <header className="navbar">
+        <div className="nav-brand">
+          <span className="nav-logo">PV</span>
+          <span className="nav-name">Proper Voltage</span>
         </div>
-        <button
-          className="sidebar-collapse"
-          onClick={() => setCollapsed((c) => !c)}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          <span className="sidebar-icon">{collapsed ? '»' : '«'}</span>
-          <span>Collapse</span>
-        </button>
-        <nav className="sidebar-nav">
+
+        <nav className="nav-links">
           {nav.map((item) => (
             <button
               key={item.id}
-              className={`sidebar-link${item.id === active ? ' active' : ''}`}
+              className={`nav-link${item.id === active ? ' active' : ''}`}
               onClick={() => onNavigate(item.id)}
-              title={collapsed ? item.label : undefined}
             >
-              <span className="sidebar-icon">{item.icon}</span>
+              <span className="nav-icon">{item.icon}</span>
               <span>{item.label}</span>
             </button>
           ))}
         </nav>
-        <div className="sidebar-footer">Prototype · mock data</div>
-      </aside>
+
+        <div className="nav-right">
+          <span className="nav-env">Prototype · mock data</span>
+          <span className="avatar">MK</span>
+        </div>
+      </header>
+
       <div className="main">
-        <header className="topbar">
-          <h1 className="topbar-title">{title}</h1>
-          <div className="topbar-user">
-            <span className="avatar">MK</span>
-          </div>
+        <header className="pagehead">
+          <h1 className="pagehead-title">{title}</h1>
+          {actions ? <div className="pagehead-actions">{actions}</div> : null}
         </header>
         <main className="content">{children}</main>
       </div>
