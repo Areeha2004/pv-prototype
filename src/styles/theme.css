@@ -46,10 +46,11 @@
      them (2920x1600, 40% opacity, 800px layer blur, centred ~415px above the
      top edge). Reproduced here as an equivalent radial falloff. */
   --bg-glow: radial-gradient(
-    ellipse 140% 105% at 50% -32%,
-    rgba(108, 79, 255, 0.40) 0%,
-    rgba(108, 79, 255, 0.14) 42%,
-    rgba(108, 79, 255, 0) 70%
+    ellipse 132% 155% at 50% -41%,
+    rgba(108, 79, 255, 0.24) 0%,
+    rgba(108, 79, 255, 0.18) 34%,
+    rgba(108, 79, 255, 0.05) 66%,
+    rgba(108, 79, 255, 0) 100%
   );
 
   /* ---- type: real brand faces, with fallbacks until the licensed files ship ---- */
