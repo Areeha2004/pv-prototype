@@ -340,3 +340,261 @@ body {
   .nav-link span:last-child { display: none; }
   .nav-link { padding: 8px 10px; }
 }
+
+/* handoff smoke test */
+
+/* =========================================================================
+   Imported frame — "Frame 1321314863" (Projects list, 1712x1014)
+   Colours taken verbatim from the Figma spec. Page background inherits the
+   brand black + Voltage-Purple glow.
+   ========================================================================= */
+.pf-frame {
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  font-family: var(--font-sans);
+  color: #ffffff;
+}
+.pf-inner {
+  max-width: 1712px;
+  margin: 0 auto;
+  padding: 48px 40px 0;
+}
+
+/* header block */
+.pf-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 40px;
+}
+.pf-hero { display: flex; flex-direction: column; gap: 8px; }
+.pf-title { margin: 0; font-size: 40px; line-height: 46px; font-weight: 400; color: #ffffff; }
+.pf-subtitle { font-size: 20px; line-height: 23px; font-weight: 400; color: rgba(219, 210, 255, 0.5); }
+
+.pf-controls { display: flex; align-items: center; gap: 40px; padding-top: 15px; }
+
+.pf-sort { display: flex; align-items: center; gap: 4px; }
+.pf-sort-label { font-size: 14px; line-height: 16px; font-weight: 400; color: #dbd2ff; }
+.pf-sort-value {
+  display: inline-flex; align-items: center; gap: 0;
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; font-size: 14px; line-height: 16px; color: #ffffff;
+}
+
+.pf-viewas { display: flex; align-items: center; gap: 8px; }
+.pf-viewas-label { color: #dbd2ff; }
+.pf-view-toggle { display: flex; align-items: center; gap: 4px; }
+.pf-view-btn {
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  background: none; border: 0; padding: 0; cursor: pointer;
+  border-radius: 6px;
+  opacity: 0.7;
+}
+.pf-view-btn.active { opacity: 1; background: rgba(219, 210, 255, 0.1); }
+
+.pf-newbtn {
+  background: #ffffff; color: #000000;
+  border: 0; border-radius: 2px;
+  padding: 16px 40px;
+  font: inherit; font-size: 14px; line-height: 16px; font-weight: 400;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* column header */
+.pf-colhead {
+  display: grid;
+  align-items: center;
+  margin-top: 56px;
+}
+.pf-colhead span {
+  font-size: 14px; line-height: 16px; font-weight: 500;
+  color: rgba(219, 210, 255, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* rows */
+.pf-list { margin-top: 12px; }
+.pf-row-wrap { display: flex; flex-direction: column; }
+.pf-row {
+  display: grid;
+  align-items: center;
+  padding: 33px 0;
+}
+.pf-cell-name { font-size: 20px; line-height: 23px; font-weight: 500; color: #ffffff; }
+.pf-cell { font-size: 16px; line-height: 19px; font-weight: 400; color: #ffffff; }
+.pf-cell-actions { display: flex; justify-content: flex-start; }
+.pf-more {
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  background: none; border: 0; padding: 0; cursor: pointer;
+  border-radius: 6px;
+}
+.pf-divider { height: 1px; width: 100%; background: rgba(219, 210, 255, 0.2); }
+
+/* =========================================================================
+   SITE STATUS — BlueSky Hospital energy overview (PV_MVP_forDEV import).
+   Full-bleed screen, three states (Normal / Outage / Charging).
+   ========================================================================= */
+.ss-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
+
+/* top bar (cream) */
+.ss-topbar { position: relative; flex-shrink: 0; height: 88px; display: flex; align-items: center; padding: 0 40px; background: var(--gray); color: #17171d; }
+.ss-logo { display: flex; color: #17171d; }
+.ss-nav { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 40px; }
+.ss-nav-link { background: none; border: 0; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 600; color: #7b7790; padding: 0; }
+.ss-nav-link.active { color: #17171d; font-weight: 700; }
+.ss-topbar-right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+.ss-icon-btn { position: relative; background: none; border: 0; cursor: pointer; color: #3a3a44; display: flex; padding: 0; }
+.ss-has-dot::after { content: ''; position: absolute; top: -1px; right: -1px; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+.ss-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #b9a3ff, #6c4fff 60%, #3d1840); border: 1.5px solid rgba(255,255,255,0.6); }
+
+/* main dark canvas with the signature purple glow */
+.ss-main { flex: 1; min-height: 0; overflow-y: auto; padding: 44px 48px 84px; background-color: var(--bg); background-image: var(--bg-glow); }
+.ss-loading { color: var(--muted); font-size: 14px; }
+.ss-crumb-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+.ss-crumb { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 500; color: #fff; }
+
+/* state switcher (prototype control to flip Normal / Outage / Charging) */
+.ss-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 999px; background: rgba(255,255,255,0.05); }
+.ss-switch-btn { background: none; border: 0; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 15px; border-radius: 999px; transition: background 0.15s, color 0.15s; }
+.ss-switch-btn.active { background: var(--voltage); color: #fff; }
+
+/* layout: headline+bar+stats+reports on the left, actions+rack on the right */
+.ss-body {
+  display: grid; grid-template-columns: 1fr 480px; column-gap: 40px; align-items: start;
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas: "head actions" "bar rack" "stats rack" "reports rack";
+}
+.ss-headline { grid-area: head; margin: 0 0 28px; font-size: clamp(46px, 6vw, 108px); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; color: #fff; }
+.ss-actions { grid-area: actions; display: flex; gap: 10px; justify-content: flex-end; align-items: flex-start; padding-top: 6px; }
+.ss-btn { font-family: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; padding: 15px 26px; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; }
+.ss-btn-primary { background: #fff; color: #17171d; }
+.ss-btn-outline { background: transparent; border-color: rgba(255,255,255,0.28); color: #fff; }
+.ss-btn-icon { background: transparent; border-color: rgba(255,255,255,0.28); color: #fff; padding: 15px; }
+
+/* capacity bar */
+.ss-bar { grid-area: bar; position: relative; height: 90px; border-radius: 12px; overflow: hidden; margin-bottom: 48px; }
+.ss-bar-track { position: absolute; inset: 0; border-radius: 12px; }
+.ss-bar-fill { position: relative; height: 100%; border-radius: 12px; display: flex; align-items: center; justify-content: flex-end; padding-right: 30px; overflow: hidden; min-width: 90px; }
+.ss-bar-fill::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,0.10) 0 2px, transparent 2px 14px); pointer-events: none; }
+.ss-bar-pct { position: relative; z-index: 1; font-size: 40px; font-weight: 700; color: rgba(255,255,255,0.85); line-height: 1; }
+.ss-bar-pct-sym { font-size: 22px; color: rgba(255,255,255,0.55); }
+
+/* stats grid */
+.ss-stats { grid-area: stats; display: grid; grid-template-columns: 1fr 1fr; row-gap: 40px; column-gap: 32px; margin-bottom: 44px; max-width: 760px; }
+.ss-stat-val { display: flex; align-items: baseline; gap: 8px; font-size: 32px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+.ss-stat-sub { margin-top: 6px; font-size: 15px; color: var(--muted); }
+.ss-bang { color: var(--yellow); font-weight: 800; }
+
+/* reports */
+.ss-reports { grid-area: reports; display: flex; flex-direction: column; gap: 24px; max-width: 720px; }
+.ss-report { display: flex; align-items: center; gap: 14px; }
+.ss-report-label { font-size: 15px; color: #fff; }
+.ss-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.05em; padding: 4px 9px; border-radius: 6px; text-transform: uppercase; }
+.ss-tag-neutral { background: rgba(255,255,255,0.08); color: #cfcfda; }
+.ss-tag-danger { background: var(--dk-red); color: var(--orange); }
+.ss-tag-primary { background: var(--primary-soft); color: var(--lt-purple); }
+.ss-report-date { margin-left: auto; font-family: var(--font-mono); font-size: 14px; color: #fff; }
+.ss-report-mon { color: var(--faint); margin-left: 4px; }
+.ss-seeall { background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lt-green); }
+
+/* rack panel */
+.ss-rack { grid-area: rack; align-self: start; background: #08080d; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.ss-rack-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--border-soft); }
+.ss-rack-title { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #fff; letter-spacing: 0.02em; }
+.ss-rack-bt { color: var(--blue); display: flex; }
+.ss-batt { display: grid; grid-template-columns: 1fr 128px; }
+.ss-batt > div { padding: 13px 18px; border-top: 1px solid var(--border-soft); }
+.ss-batt-pct, .ss-batt-dots { border-left: 1px solid var(--border-soft); }
+.ss-batt-name { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: #cfcfda; letter-spacing: 0.03em; }
+.ss-alert { margin-left: auto; font-size: 9px; font-weight: 800; background: var(--yellow); color: #17171d; padding: 3px 8px; border-radius: 5px; letter-spacing: 0.04em; }
+.ss-batt-pct { text-align: right; font-size: 13px; font-weight: 600; color: #fff; }
+.ss-batt-radio { display: flex; align-items: center; }
+.ss-radio { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--faint); }
+.ss-batt-dots { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.ss-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--voltage); }
+.ss-dot.amber { background: var(--yellow); }
+
+/* SITE STATUS — interactive bits (modal + toast for the wired buttons) */
+.ss-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: rgba(6,6,14,0.62); backdrop-filter: blur(3px); }
+.ss-modal-card { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; }
+.ss-modal-title { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: #fff; }
+.ss-field-label { font-size: 12px; color: var(--muted); margin: 14px 0 6px; }
+.ss-field { width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; color: #fff; font-family: inherit; font-size: 14px; }
+.ss-field:focus { outline: none; border-color: var(--voltage); }
+textarea.ss-field { resize: vertical; }
+.ss-modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.ss-modal-actions .ss-btn { padding: 11px 20px; }
+.ss-toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--voltage); color: #fff; font-size: 13px; font-weight: 600; padding: 11px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(108,79,255,0.4); }
+
+/* =========================================================================
+   Imported frame — "Frame 1321314863" (Projects list, 1712x1014)
+   Standalone full-bleed page. Colours verbatim from the Figma spec.
+   ========================================================================= */
+.pl-frame {
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  font-family: var(--font-sans);
+  color: #ffffff;
+}
+.pl-inner { max-width: 1712px; margin: 0 auto; padding: 48px 40px 0; }
+
+/* header */
+.pl-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 40px; }
+.pl-hero { display: flex; flex-direction: column; gap: 8px; }
+.pl-title { margin: 0; font-size: 40px; line-height: 46px; font-weight: 400; color: #ffffff; }
+.pl-subtitle { font-size: 20px; line-height: 23px; font-weight: 400; color: rgba(219, 210, 255, 0.5); }
+
+.pl-controls { display: flex; align-items: center; gap: 40px; padding-top: 15px; }
+
+.pl-sort { display: flex; align-items: center; gap: 4px; }
+.pl-sort-label { font-size: 14px; line-height: 16px; font-weight: 400; color: #dbd2ff; }
+.pl-sort-value { display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 14px; line-height: 16px; color: #ffffff; }
+
+.pl-viewas { display: flex; align-items: center; gap: 8px; }
+.pl-viewas-label { font-size: 14px; line-height: 16px; color: #dbd2ff; }
+.pl-view-toggle { display: flex; align-items: center; gap: 4px; }
+.pl-view-btn { width: 32px; height: 32px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 6px; opacity: 0.6; }
+.pl-view-btn.active { opacity: 1; background: rgba(219, 210, 255, 0.1); }
+
+.pl-newbtn { background: #ffffff; color: #000000; border: 0; border-radius: 2px; padding: 16px 40px; font: inherit; font-size: 14px; line-height: 16px; font-weight: 400; cursor: pointer; white-space: nowrap; }
+
+/* column layout shared by header + rows */
+.pl-colhead, .pl-row {
+  display: grid;
+  grid-template-columns: 356px 302px 212px 221px 211px 211px 1fr;
+  align-items: center;
+}
+.pl-colhead { margin-top: 56px; }
+.pl-colhead span { font-size: 14px; line-height: 16px; font-weight: 500; color: rgba(219, 210, 255, 0.5); text-transform: uppercase; letter-spacing: 0.02em; }
+
+.pl-list { margin-top: 12px; }
+.pl-row-wrap { display: flex; flex-direction: column; }
+.pl-row { padding: 33px 0; }
+.pl-cell-name { font-size: 20px; line-height: 23px; font-weight: 500; color: #ffffff; }
+.pl-cell { font-size: 16px; line-height: 19px; font-weight: 400; color: #ffffff; }
+.pl-cell-actions { display: flex; justify-content: flex-start; }
+.pl-more { width: 32px; height: 32px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 6px; }
+.pl-more:hover { background: rgba(219, 210, 255, 0.1); }
+.pl-divider { height: 1px; width: 100%; background: rgba(219, 210, 255, 0.2); }
+
+/* Screen switcher — floating menu to move between imported screens (bottom-left).
+   Hidden while there's only one screen; appears once you import more. */
+.screen-switch { position: fixed; bottom: 16px; left: 16px; z-index: 9999; }
+.screen-switch-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,0.62); border: 1px solid rgba(255,255,255,0.22); color: #fff; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; backdrop-filter: blur(8px); }
+.screen-switch-btn:hover { background: rgba(0,0,0,0.78); }
+.screen-switch-menu { position: absolute; bottom: calc(100% + 8px); left: 0; min-width: 190px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px; box-shadow: 0 12px 34px rgba(0,0,0,0.45); }
+.screen-switch-item { display: block; width: 100%; text-align: left; padding: 9px 12px; border-radius: 8px; background: none; border: 0; color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.screen-switch-item:hover { background: var(--surface-2); color: #fff; }
+.screen-switch-item.active { color: var(--voltage); }
