@@ -96,6 +96,14 @@ export default function SiteStatus() {
     return () => clearTimeout(t)
   }, [data])
 
+  // Idle poll: when steady (not animating, no modal), re-read Supabase every few
+  // seconds — so a change made directly in the DB shows up live on the screen.
+  useEffect(() => {
+    if (!data || data.settling || modal) return
+    const t = setInterval(async () => { setData(await api.getSiteStatus()) }, 4000)
+    return () => clearInterval(t)
+  }, [data && data.settling, modal])
+
   // Flip the ROOT cause (grid). Everything else follows from the telemetry.
   async function toggleGrid(on) { setReportsOverride(null); setData(await api.setGrid(on)) }
 

@@ -27,6 +27,26 @@ import {
 
 const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
 
+// ---- Supabase (project prototype DB) ---------------------------------------
+// The Site Status row lives in Supabase; the screen reads it and writes back.
+// Publishable (anon) key — safe on the client, guarded by row-level security.
+const SB_URL = 'https://aanquuskvjzlcuioqqkb.supabase.co'
+const SB_KEY = 'sb_publishable_EkIB3adm7QDqSlq1QLLx_Q_wb1lMKBw'
+const SB_ROW = SB_URL + '/rest/v1/site_status?id=eq.bluesky'
+const SB_HEADERS = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }
+async function sbRead() {
+  try {
+    const r = await fetch(SB_ROW + '&select=*', { headers: SB_HEADERS })
+    if (!r.ok) return null
+    const rows = await r.json()
+    return Array.isArray(rows) && rows[0] ? rows[0] : null
+  } catch { return null }
+}
+// Fire-and-forget write — never blocks the render/animation.
+function sbWrite(patch) {
+  try { fetch(SB_ROW, { method: 'PATCH', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify(patch) }) } catch {}
+}
+
 // ---- Site status simulation ------------------------------------------------
 // The whole Site Status screen is DERIVED from raw battery soc + the grid flag.
 // Cut the grid → batteries discharge → status/bar/alerts follow from the data.
@@ -193,24 +213,32 @@ export const api = {
     return { total: batteryUnits.length, allGood: by('All good'), charging: by('Charging'), error: by('Error'), noEvent: by('No event'), avgSoc }
   },
 
-  // ---- site status (BlueSky Hospital) — DERIVED from live battery telemetry ----
+  // ---- site status (BlueSky Hospital) — DERIVED from live battery telemetry,
+  // stored in Supabase. getSiteStatus reads the row (hydrating the live state);
+  // if Supabase is unreachable it falls back to the in-memory copy so the demo
+  // never breaks.
   async getSiteStatus() {
-    await delay()
+    const row = await sbRead()
+    if (row) {
+      if (row.grid) siteLive.grid = row.grid
+      if (Array.isArray(row.batteries) && row.batteries.length) siteLive.batteries = row.batteries.map((b) => ({ ...b }))
+      if (row.updated_at) siteLive.updatedAt = row.updated_at
+    }
     return siteView()
   },
 
-  // Flip the ROOT cause (grid on/off). Batteries then discharge/recharge via
-  // stepSim; the status, bar, stats and alerts all follow from the data.
+  // Flip the ROOT cause (grid on/off) → persist to Supabase. Batteries then
+  // discharge/recharge via stepSim; status, bar, stats and alerts all follow.
   async setGrid(on) {
-    await delay(160)
     siteLive.grid = on ? 'on' : 'off'
     siteLive.updatedAt = new Date().toISOString()
     logReport(on ? 'Grid restored' : 'Grid lost', on ? 'DAILY REPORT' : 'OUTAGE REPORT', on ? 'primary' : 'danger')
+    sbWrite({ grid: siteLive.grid, batteries: siteLive.batteries, updated_at: siteLive.updatedAt })
     return siteView()
   },
 
-  // Advance the simulation one tick — discharge on outage, recharge on grid.
-  // The screen calls this on an interval while the view reports `settling`.
+  // Advance the simulation one tick — discharge on outage, recharge on grid —
+  // and persist the new telemetry to Supabase (fire-and-forget, non-blocking).
   async stepSim() {
     const b = siteLive.batteries
     for (const x of b) {
@@ -219,6 +247,7 @@ export const api = {
         : Math.min(100, x.soc + (4 + Math.random() * 4))
     }
     siteLive.updatedAt = new Date().toISOString()
+    sbWrite({ batteries: b, updated_at: siteLive.updatedAt })
     return siteView()
   },
 
