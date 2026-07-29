@@ -18,7 +18,7 @@
 //   api.getBatteryEvents(unit?) · getBatteryStates() · getBatterySummary()
 
 import {
-  stats, projects, projectStatuses, documents,
+  stats, projects, projectStatuses, documents, companies,
   voltageProfiles, roomPresets, sizingSpec,
   batteryUnits, batteryHistory, batteryEvents, batteryStates,
   siteLive, siteReports,
@@ -184,6 +184,25 @@ export const api = {
   async getProjectStatuses() {
     await delay(100)
     return [...projectStatuses]
+  },
+
+  // ---- companies (tenants) + locations + users ----
+  async getCompanies() {
+    await delay()
+    return companies.map((c) => ({ ...c }))
+  },
+  async getCompany(id) {
+    await delay(180)
+    const c = companies.find((x) => x.id === id) || companies[0]
+    return c ? JSON.parse(JSON.stringify(c)) : null
+  },
+  async addLocation(companyId, address) {
+    await delay(180)
+    const c = companies.find((x) => x.id === companyId)
+    if (!c) return null
+    const loc = { id: 'L' + Date.now(), name: 'Location ' + (c.locations.length + 1), address: address || 'New address' }
+    c.locations.push(loc)
+    return { ...loc }
   },
 
   async getDocuments(projectId) {

@@ -7,10 +7,12 @@ import SiteStatus from './pages/SiteStatus.jsx'
 import ProjectsList from './pages/ProjectsList.jsx'
 import UpsSizing from './pages/UpsSizing.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import CompanyDetail from './pages/CompanyDetail.jsx'
 
 const PAGES = [
   { id: 'dashboard', label: 'Overview', fullBleed: true },
   { id: 'ups-sizing', label: 'UPS Sizing', fullBleed: true },
+  { id: 'company', label: 'Company Detail', fullBleed: true },
   { id: 'site-status', label: 'Site status' },
   { id: 'projects-list', label: 'Projects', fullBleed: true },
   // Imported screens are added here: { id, label }
@@ -21,6 +23,7 @@ function renderPage(id) {
   switch (id) {
     case 'dashboard': return <Dashboard />
     case 'ups-sizing': return <UpsSizing />
+    case 'company': return <CompanyDetail />
     case 'site-status': return <SiteStatus />
     case 'projects-list': return <ProjectsList />
     default: return null

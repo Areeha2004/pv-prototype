@@ -46,6 +46,37 @@ export const documents = [
   { id: 'DOC-5005', projectId: 'PRJ-1046', name: 'Rack layout — Orbital Quincy', type: 'TECHNICAL_DATA_SHEET', format: 'CAD', createdAt: '2026-07-11T11:05:00Z' },
 ]
 
+// Companies (tenants) with their locations + users — mirrors @pv/shared Company/User.
+export const companies = [
+  {
+    id: 'CMP-1', name: 'Evergreen Hospital', contactEmail: 'tim@evergreenhospital.com',
+    address: '1234 Main St. Nowhere, CA 11234', phone: '805-123-1234',
+    locations: [
+      { id: 'L1', name: 'Location 1', address: '742 Ocean Breeze Lane, Miami, FL 33139' },
+      { id: 'L2', name: 'Location 2', address: '1185 Lexington Court, New York, NY 10021' },
+      { id: 'L3', name: 'Location 3', address: '56 Beacon Hollow Street, Boston, MA 02116' },
+      { id: 'L4', name: 'Location 4', address: '389 Mission Ridge Avenue, San Francisco, CA 94105' },
+    ],
+    users: [
+      { id: 'U1', name: 'Tim Reyes', email: 'tim@evergreenhospital.com', role: 'ADMIN', phone: '805-123-1234' },
+      { id: 'U2', name: 'Dana Cole', email: 'dana@evergreenhospital.com', role: 'ENGINEER', phone: '805-123-4571' },
+      { id: 'U3', name: 'Priya Nair', email: 'priya@evergreenhospital.com', role: 'VIEWER', phone: '805-123-8890' },
+    ],
+  },
+  {
+    id: 'CMP-2', name: 'Northgate Systems', contactEmail: 'ops@northgate.io',
+    address: '44 Commerce Dr, Dallas, TX 75201', phone: '214-555-0102',
+    locations: [
+      { id: 'L5', name: 'Location 1', address: '900 Riverside Pkwy, Dallas, TX 75201' },
+      { id: 'L6', name: 'Location 2', address: '210 Harbor View, Seattle, WA 98101' },
+    ],
+    users: [
+      { id: 'U4', name: 'Marcus Bell', email: 'marcus@northgate.io', role: 'ADMIN', phone: '214-555-0110' },
+      { id: 'U5', name: 'Amelia Chen', email: 'amelia@northgate.io', role: 'ENGINEER', phone: '214-555-0142' },
+    ],
+  },
+]
+
 // ---------------------------------------------------------------------------
 // UPS SIZING — mirrors SizingInput / SizingOutput in @pv/shared.
 // ---------------------------------------------------------------------------

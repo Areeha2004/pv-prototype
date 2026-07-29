@@ -699,3 +699,39 @@ select.us-input { appearance: none; background-image: linear-gradient(45deg, tra
 
 .ds-page { min-height: 100vh; background-color: var(--bg); background-image: var(--bg-glow); }
 .ds-page .pagehead, .ds-page .content { color: #fff; }
+
+/* ===== Company Detail (.co-*) — admin: company info + Locations/Users ===== */
+.co-page { min-height: 100vh; background-color: var(--bg); background-image: var(--bg-glow); display: flex; flex-direction: column; font-family: var(--font-sans); color: #fff; }
+.co-subnav { display: flex; justify-content: center; gap: 40px; padding: 22px 0 2px; }
+.co-subnav-link { background: none; border: 0; font: inherit; font-size: 20px; font-weight: 500; color: rgba(255,255,255,0.4); cursor: pointer; }
+.co-subnav-link.active { color: #fff; font-weight: 700; }
+.co-hero { margin: 22px 40px 40px; background: #d4ff3d; border-radius: 20px; padding: 38px 44px; color: #0d0d10; }
+.co-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 38px; }
+.co-title { margin: 0; font-size: clamp(38px, 4.2vw, 74px); font-weight: 500; letter-spacing: -0.02em; line-height: 1; color: #0d0d10; }
+.co-switch { font: inherit; font-size: 13px; font-weight: 600; background: rgba(0,0,0,0.08); border: 1px solid rgba(0,0,0,0.16); border-radius: 8px; padding: 9px 12px; color: #0d0d10; }
+.co-cols { display: grid; grid-template-columns: 0.82fr 1.4fr; gap: 40px; align-items: start; }
+.co-edit { display: inline-flex; align-items: center; gap: 8px; background: #2b6fff; color: #fff; border: 0; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 600; padding: 13px 36px; cursor: pointer; margin-bottom: 34px; }
+.co-edit:hover { filter: brightness(1.06); }
+.co-info-row { margin-bottom: 26px; }
+.co-info-l { font-size: 13px; color: rgba(0,0,0,0.5); margin-bottom: 7px; }
+.co-info-v { font-size: 20px; color: #0d0d10; border-bottom: 1px solid rgba(0,0,0,0.18); padding-bottom: 12px; }
+.co-panel { background: rgba(18,18,22,0.92); border-radius: 12px; padding: 22px 24px; min-height: 500px; }
+.co-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.co-tabs { display: inline-flex; gap: 6px; }
+.co-tab { background: none; border: 0; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em; color: rgba(255,255,255,0.4); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.co-tab.on { background: rgba(255,255,255,0.1); color: #fff; }
+.co-add { background: #000; color: #fff; border: 0; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em; padding: 11px 18px; cursor: pointer; }
+.co-add:hover { background: #1a1a1f; }
+.co-list-head { display: grid; grid-template-columns: 160px 1fr; padding: 0 0 12px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em; color: rgba(255,255,255,0.4); border-bottom: 1px solid rgba(255,255,255,0.08); }
+.co-users-head, .co-users-row { grid-template-columns: 180px 1fr 120px; }
+.co-row { display: grid; grid-template-columns: 160px 1fr; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 15px; align-items: center; }
+.co-row-name { color: rgba(255,255,255,0.65); }
+.co-row-addr { color: #fff; }
+.co-role { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 6px; justify-self: start; }
+.co-role-admin { background: var(--primary-soft); color: var(--lt-purple); }
+.co-role-engineer { background: rgba(0,164,228,0.16); color: var(--lt-blue); }
+.co-role-viewer { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6); }
+.co-addrow { display: flex; gap: 8px; padding: 14px 0; }
+.co-addr-input { flex: 1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font: inherit; font-size: 14px; padding: 10px 12px; outline: none; }
+.co-addr-save { background: var(--voltage); color: #fff; border: 0; border-radius: 8px; font: inherit; font-weight: 600; padding: 10px 18px; cursor: pointer; }
+@media (max-width: 1000px) { .co-cols { grid-template-columns: 1fr; } }
