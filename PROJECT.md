@@ -1,73 +1,63 @@
 # Project context — Proper Voltage (PV)
 
-> Read this first. It grounds every AI edit in the real project: its domain, its
-> data contracts (`@pv/shared`), and the three prototype screens. The prototype
-> runs on mock data that MIRRORS the real contracts — keep the shapes true.
-> Source of truth: the `Proper-Voltage-demo` codebase (`apps/api`, `@pv/shared`).
+> Read this first. It grounds every AI edit in the real project: the domain, the
+> data model, and the design system. Source of truth for the domain/contracts is
+> the `Proper-Voltage-demo` codebase (`@pv/shared`). The prototype runs on mock
+> data + a small Supabase table — keep the shapes true.
 
-## What Proper Voltage is
-A platform for **UPS (uninterruptible power supply) sizing and monitoring** for
-data-center / critical-power projects. A rep configures a project's power needs;
-the system computes the battery **rack/module layout**, validates it against the
-room's floor loading, generates proposal documents, and monitors battery
-telemetry. CRM data (contacts/deals) lives in **HubSpot**; the platform (RDS)
-owns the engineering spec, documents, users, companies, and RBAC.
+## What this is
+A front-end prototype for **Proper Voltage (PV)** — energy / battery-storage
+monitoring for critical-power sites (data centers, hospitals). The live screen is
+the **"BlueSky Hospital" Site Status** overview. Prototype only — not production.
 
-## The three prototype screens
-- **Dashboard** — pipeline overview: KPI stat cards, a **projects** table
-  (name, stage, value, contact person), recent **generated documents**, and a
-  **New Project** modal.
-- **Calculator** — the **UPS sizing** tool: enter a `SizingInput` → compute a
-  `SizingOutput` (rack/module counts, total weight, pad coverage, the rack
-  layout grid, and floor-weight pass/fail).
-- **Telemetry** — battery **telemetry**: fleet summary, a unit table with
-  **state of charge (SoC)**, and a SoC trend for the selected unit. Prototype
-  states: **All good / Charging / Error / No event**.
+## The screen (data-driven, one screen — not three)
+**Site Status** (`src/pages/SiteStatus.jsx`): a single screen whose whole state —
+headline, capacity bar (% + colour), grid/weather/modules/capacity stats, battery
+rack, alerts, reports — is **DERIVED from live telemetry**. `Normal / Outage /
+Charging` are **computed statuses, not separate screens**:
+- Grid **off** → discharging → status *Outage* (bar drains, turns orange).
+- Grid **on**, not full → *Charging* (yellow). Grid on + full → *Normal* (purple).
+- The **"Cut grid / Restore grid"** control flips the root cause; batteries then
+  discharge/recharge over time (`stepSim`), and everything else follows.
+Controls: Contact Support (creates a ticket), Schedule Service (books a visit),
+See all reports.
 
-## Domain & data contracts (`@pv/shared` — keep these shapes)
-- **Company** (tenant): `id, name, hubspotCompanyId, createdAt`.
-- **User**: `id, companyId, email, name, phone, role, permissions[]` (RBAC), `createdAt`.
-- **Project**: `id, companyId, name, hubspotDealId, stage` (HubSpot deal stage),
-  `clientContactId, upsConfigs[], createdAt`.
-- **UpsConfig**: `id, label, input` (SizingInput), `output` (SizingOutput | null).
-- **SizingInput**: `loadKw, runtimeMinutes, voltageProfile` (`208V | 400V | 480V`),
-  `modbusTcpIp, room { lengthM, widthM, floorRatingKgPerM2 }`.
-- **SizingOutput**: `rackCount, moduleCount, totalWeightKg, padCoverageM2,
-  layout` (rack grid of `{row, col, modules}`), `floorWeight` (distributed load
-  vs. room rating → pass/fail).
-- **GeneratedDocument**: `id, projectId, type` (`PROPOSAL_QUOTE |
-  TECHNICAL_DATA_SHEET | WARRANTY_TERMS`), `format` (`PDF | DOC | CSV | CAD |
-  JPG | PNG`), `s3Key, createdAt`.
-- **Backend** (NestJS, Zod-validated): modules for `companies, projects, sizing,
-  users`. The sizing engine turns `SizingInput` → `SizingOutput` using the rules
-  in `apps/api/.../sizing`.
+## Data model & the one seam (`src/mock/api.js`)
+All screen data flows through `api.js` — never hardcode data in a screen.
+- **Backend row (Supabase `site_status`)**: `{ grid: 'on'|'off', batteries:
+  [{ id, name, soc }], updated_at }`. `soc` = state of charge (0–100).
+- `api.getSiteStatus()` — reads the Supabase row, derives the full view (status,
+  capacity = avg soc, `KWH`, healthy modules, per-battery alert when soc < 75).
+- `api.setGrid(on)` — writes the grid flag to Supabase (the root cause).
+- `api.stepSim()` — advances the discharge/recharge one tick, persists to Supabase.
+- `api.createSupportTicket({name,message})` · `api.scheduleService({date,note})` ·
+  `api.getSiteReports()`.
+- Supabase config lives at the top of `api.js` (publishable anon key, RLS-guarded).
+  If Supabase is unreachable it falls back to an in-memory copy, so edits never break.
 
-## Terminology (use these words)
-UPS · rack · module · **load (kW)** · **runtime / autonomy (minutes)** ·
-**voltage profile** (208/400/480V) · **Modbus TCP/IP** · **floor rating / floor
-weight** (kg/m²) · **pad coverage** · **sizing** · **UPS config** · **project
-stage** (deal stage) · **proposal / data sheet / warranty** (document types) ·
-**SoC** (state of charge).
+## Broader PV domain (for grounding — `@pv/shared`)
+PV also covers UPS **sizing** (SizingInput → SizingOutput: load kW, runtime,
+voltage profile, rack/module layout, floor-weight) and **projects/documents**
+(ProjectCardVM, GeneratedDocument, HubSpot deals). Use this terminology if a
+change touches those areas; keep the real contract shapes.
 
-## Data (the one seam)
-All screen data goes through the mock API — never hardcode data in a screen.
-- `src/mock/data.js` — records shaped like the `@pv/shared` contracts above.
-- `src/mock/api.js` — async functions (e.g. `getProjects`, `createProject`,
-  `computeSizing`, `getDocuments`, `getTelemetry`). Mirror the real contract
-  shapes; when a screen needs new data, add it here in those same shapes.
+## Terminology
+site · rack · battery · **SoC** (state of charge) · **capacity** (avg SoC → KWH) ·
+**grid** (on/off) · **outage** · **charging** · module · report · alert.
 
 ## Design system
-- Styles live in `src/styles/theme.css` (PV design tokens — colours, spacing,
-  typography from the PV Figma). Add classes there; don't create separate CSS
-  files. Reuse existing components (Card/StatCard, Table, Button, Input, Select,
-  Modal, Form/FormRow) and match the existing class conventions.
-- Icons are inline SVG. No emoji. Images become neutral placeholder blocks.
+- Dark theme, black + **Voltage-Purple** glow (`var(--bg)` + `var(--bg-glow)`).
+- Fonts: **Space Grotesk** / **Space Mono** stand in for the licensed `PV Onsite`
+  / `PV Onsite Mono` (swap via `@font-face` when the real files ship — the font
+  vars already prefer them).
+- All styles in `src/styles/theme.css` (class conventions: `.ss-*`, `.pl-*`).
+  Add classes there; don't create separate CSS files. Icons = inline SVG, no emoji.
 
 ## What the AI may edit
 Only: `src/pages/`, `src/components/`, `src/styles/`, `src/mock/`, `src/App.jsx`.
 Everything else is protected.
 
 ## How to make changes
-- Stay consistent with the contracts, terminology, and design system above.
-- Wire data through the mock API and keep the real `@pv/shared` shapes.
-- Small, faithful changes; preserve anything you are not deliberately changing.
+- Stay consistent with the data model, terminology and design system above.
+- Wire data through `api.js`; keep telemetry shapes (`grid`, `batteries[].soc`).
+- Small, faithful changes; preserve anything you're not deliberately changing.
