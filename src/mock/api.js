@@ -125,6 +125,37 @@ function sizing({ loadKw, runtimeMinutes, voltageProfile, room }) {
   }
 }
 
+// Richer UPS sizing "profile" for the sizing screen — computed output tiles +
+// a battery discharge curve (power vs time) for the chart. Prototype maths that
+// changes plausibly with the inputs, so the screen feels genuinely functional.
+function sizingProfile({ loadKw = 500, runtimeMinutes = 15, voltageProfile = '480V', packs } = {}) {
+  const load = Number(loadKw) || 0
+  const rt = Number(runtimeMinutes) || 0
+  const base = sizing({ loadKw: load, runtimeMinutes: rt, voltageProfile, room: {} })
+  const packsN = packs || Math.max(1, base.rackCount)
+  const systemEnergy = Math.round((load * rt / 60) * 1.75 * 10) / 10
+  const profileEnergy = Math.round((load * rt / 60) * 0.14 * 10) / 10
+  const peakPower = Math.round(load * 0.114)
+  const profileDuration = Math.round(rt * 16.3)
+  const reserveEol = Math.round(rt * 0.8)
+  const reserveBol = Math.round(rt * 2.9)
+  const weightLbs = Math.round(base.totalWeightKg * 2.2046)
+  const peakCurrent = Math.round(load * 0.148)
+  const output = /480/.test(voltageProfile) ? 125 : /400/.test(voltageProfile) ? 104 : 54
+  // discharge curve: kW over minutes. BOL holds then declines; EOL declines earlier.
+  const maxKw = Math.round(load * 0.8)
+  const tMax = Math.max(30, Math.round(rt * 2.2))
+  const step = Math.max(1, Math.round(tMax / 26))
+  const curve = []
+  for (let t = 0; t <= tMax; t += step) {
+    const bol = t < rt ? maxKw : maxKw * Math.max(0, 1 - Math.pow((t - rt) / (tMax - rt + 0.001), 1.6))
+    const eolStart = rt * 0.7
+    const eol = t < eolStart ? maxKw : maxKw * Math.max(0, 1 - Math.pow((t - eolStart) / (rt * 0.9 + 0.001), 1.5))
+    curve.push({ t, bol: Math.round(bol), eol: Math.round(Math.max(0, eol)) })
+  }
+  return { systemEnergy, profileEnergy, peakPower, profileDuration, reserveEol, reserveBol, weightLbs, peakCurrent, output, packs: packsN, maxKw, targetRuntime: rt, tMax, curve }
+}
+
 export const api = {
   async getStats() {
     await delay()
@@ -175,6 +206,19 @@ export const api = {
   async computeSizing(input) {
     await delay(220)
     return sizing(input)
+  },
+
+  // Options + rich profile for the UPS Sizing screen.
+  async getSizingOptions() {
+    await delay(100)
+    return {
+      voltageProfiles: ['High Voltage (480V) - 6S', 'Medium Voltage (400V) - 5S', 'Low Voltage (208V) - 3S'],
+      upsTypes: ['Eaton 93PM', 'Eaton 93E', 'Vertiv EXL S1', 'Schneider Galaxy VL'],
+    }
+  },
+  async computeSizingProfile(input) {
+    await delay(200)
+    return sizingProfile(input)
   },
 
   // ---- battery telemetry ----
