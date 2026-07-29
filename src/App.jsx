@@ -6,29 +6,23 @@ import { useState } from 'react'
 import SiteStatus from './pages/SiteStatus.jsx'
 import ProjectsList from './pages/ProjectsList.jsx'
 import UpsSizing from './pages/UpsSizing.jsx'
-import Dashboard from './pages/Dashboard.jsx'
 import CompanyDetail from './pages/CompanyDetail.jsx'
-import BatteryTelemetry from './pages/BatteryTelemetry.jsx'
 
 const PAGES = [
-  { id: 'dashboard', label: 'Overview', fullBleed: true },
   { id: 'ups-sizing', label: 'UPS Sizing', fullBleed: true },
   { id: 'company', label: 'Company Detail', fullBleed: true },
-  { id: 'battery', label: 'Battery Telemetry', fullBleed: true },
-  { id: 'site-status', label: 'Site status' },
   { id: 'projects-list', label: 'Projects', fullBleed: true },
+  { id: 'site-status', label: 'Site status' },
   // Imported screens are added here: { id, label }
 ]
 
 // screen id -> element. Imported screens add a case here.
 function renderPage(id) {
   switch (id) {
-    case 'dashboard': return <Dashboard />
     case 'ups-sizing': return <UpsSizing />
     case 'company': return <CompanyDetail />
-    case 'battery': return <BatteryTelemetry />
-    case 'site-status': return <SiteStatus />
     case 'projects-list': return <ProjectsList />
+    case 'site-status': return <SiteStatus />
     default: return null
   }
 }
