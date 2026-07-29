@@ -696,3 +696,6 @@ select.us-input { appearance: none; background-image: linear-gradient(45deg, tra
 .us-outfoot span { display: block; font-size: 12px; color: rgba(255,255,255,0.5); margin-bottom: 5px; }
 .us-outfoot b { font-size: 18px; font-weight: 500; color: #fff; }
 @media (max-width: 1100px) { .us-body { grid-template-columns: 1fr; } }
+
+.ds-page { min-height: 100vh; background-color: var(--bg); background-image: var(--bg-glow); }
+.ds-page .pagehead, .ds-page .content { color: #fff; }
