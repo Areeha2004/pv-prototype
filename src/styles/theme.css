@@ -547,11 +547,19 @@ body {
 .ss-loading { color: var(--muted); font-size: 14px; }
 .ss-crumb-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
 .ss-crumb { display: inline-flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 400; color: #fff; }
+.ss-crumb-right { display: inline-flex; align-items: center; gap: 16px; }
 
-/* state switcher (prototype control to flip Normal / Outage / Charging) */
+/* "live from the backend" indicator — pulsing dot + how long ago data loaded */
+.ss-live { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.02em; color: rgba(255,255,255,0.5); white-space: nowrap; }
+.ss-live i { width: 7px; height: 7px; border-radius: 50%; background: #05cd99; animation: ss-pulse 2s infinite; }
+@keyframes ss-pulse { 0% { box-shadow: 0 0 0 0 rgba(5,205,153,0.5) } 70% { box-shadow: 0 0 0 6px rgba(5,205,153,0) } 100% { box-shadow: 0 0 0 0 rgba(5,205,153,0) } }
+
+/* state switcher (prototype control that WRITES status to the backend) */
 .ss-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 999px; background: rgba(255,255,255,0.05); }
 .ss-switch-btn { background: none; border: 0; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 15px; border-radius: 999px; transition: background 0.15s, color 0.15s; }
 .ss-switch-btn.active { background: var(--voltage); color: #fff; }
+.ss-switch-btn:disabled { cursor: default; }
+.ss-switch-btn.loading { opacity: 0.6; }
 
 /* layout: headline+bar+stats+reports on the left, actions+rack on the right */
 .ss-body {

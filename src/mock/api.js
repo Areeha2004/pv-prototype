@@ -21,7 +21,7 @@ import {
   stats, projects, projectStatuses, documents,
   voltageProfiles, roomPresets, sizingSpec,
   batteryUnits, batteryHistory, batteryEvents, batteryStates,
-  siteStatusOrder, siteStatusStates, siteInfo, siteReports, siteRack,
+  siteStatusOrder, siteStatusPresets, siteLive, siteReports,
   siteReportsAll, supportTickets, serviceBookings,
 } from './data.js'
 
@@ -152,16 +152,39 @@ export const api = {
     return { total: batteryUnits.length, allGood: by('All good'), charging: by('Charging'), error: by('Error'), noEvent: by('No event'), avgSoc }
   },
 
-  // ---- site status (BlueSky Hospital energy overview) ----
+  // ---- site status (BlueSky Hospital energy overview) — DATA-DRIVEN ----
+  // getSiteStatus returns the CURRENT state (the live row + its preset). One
+  // screen, not three: everything below is derived from the live status.
   async getSiteStatus() {
     await delay()
+    const p = siteStatusPresets[siteLive.status] || siteStatusPresets.normal
     return {
+      name: siteLive.name,
+      status: siteLive.status,
       order: [...siteStatusOrder],
-      states: JSON.parse(JSON.stringify(siteStatusStates)),
-      info: { ...siteInfo },
+      updatedAt: siteLive.updatedAt,
+      headline: p.headline, tone: p.tone, capacity: p.capacity,
+      weather: { ...p.weather }, grid: { ...p.grid }, modules: { ...p.modules }, store: { ...p.store },
+      rack: { name: siteLive.rackName, batteries: p.batteries.map((b) => ({ ...b })) },
       reports: siteReports.map((r) => ({ ...r })),
-      rack: { name: siteRack.name, batteries: siteRack.batteries.map((b) => ({ ...b })) },
     }
+  },
+
+  // setSiteStatus WRITES to the backend row → the whole screen re-renders from
+  // data, the change persists, and a report is logged (so it's visibly a
+  // round-trip, not a local UI toggle). This is where a control changes data.
+  async setSiteStatus(status) {
+    await delay(260)
+    if (siteStatusPresets[status]) {
+      siteLive.status = status
+      siteLive.updatedAt = new Date().toISOString()
+      const label = { normal: 'Back to normal', outage: 'Outage detected', charging: 'Charging started' }[status]
+      const tag = status === 'outage' ? 'OUTAGE REPORT' : 'DAILY REPORT'
+      const tone = { normal: 'primary', outage: 'danger', charging: 'neutral' }[status]
+      siteReports.unshift({ id: 'r' + Date.now(), label, tag, tone, date: 'now' })
+      if (siteReports.length > 4) siteReports.length = 4
+    }
+    return this.getSiteStatus()
   },
 
   async getSiteReports() {

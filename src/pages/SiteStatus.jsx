@@ -63,16 +63,37 @@ function Stat({ value, sub }) {
   )
 }
 
+const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x)
+function timeAgo(iso) {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
+  if (s < 5) return 'just now'
+  if (s < 60) return s + 's ago'
+  if (s < 3600) return Math.floor(s / 60) + 'm ago'
+  return Math.floor(s / 3600) + 'h ago'
+}
+
 export default function SiteStatus() {
   const [data, setData] = useState(null)
-  const [stateId, setStateId] = useState('normal')
+  const [switching, setSwitching] = useState(null)             // status id currently being written to the backend
   const [reportsOverride, setReportsOverride] = useState(null) // full list after "see all"
   const [modal, setModal] = useState(null)                      // 'support' | 'service' | null
   const [form, setForm] = useState({ name: '', message: '', date: '', note: '' })
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState('')
+  const [, tick] = useState(0)                                  // re-render the "updated ago" label each second
 
   useEffect(() => { api.getSiteStatus().then(setData) }, [])
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t) }, [])
+
+  // Change the site status by WRITING to the backend, then render from the
+  // returned data — the change persists and logs a report, so it's evidently a
+  // backend round-trip, not a local UI toggle.
+  async function setStatus(id) {
+    if (switching || (data && id === data.status)) return
+    setSwitching(id)
+    try { setData(await api.setSiteStatus(id)); setReportsOverride(null) }
+    finally { setSwitching(null) }
+  }
 
   function flash(msg) {
     setToast(msg)
@@ -100,10 +121,10 @@ export default function SiteStatus() {
     return (<div className="ss-page"><TopBar /><main className="ss-main"><p className="ss-loading">Loading site status…</p></main></div>)
   }
 
-  const { info, rack, order, states } = data
+  const s = data                                   // the screen renders from the live state
   const reports = reportsOverride || data.reports
-  const s = states[stateId]
   const color = TONE[s.tone]
+  const ago = timeAgo(s.updatedAt)
 
   return (
     <div className="ss-page">
@@ -111,11 +132,19 @@ export default function SiteStatus() {
 
       <main className="ss-main">
         <div className="ss-crumb-row">
-          <span className="ss-crumb"><ArrowLeft /> {info.name}</span>
-          <div className="ss-switch" role="tablist" aria-label="Site state">
-            {order.map((id) => (
-              <button key={id} className={'ss-switch-btn' + (id === stateId ? ' active' : '')} onClick={() => setStateId(id)}>{states[id].label}</button>
-            ))}
+          <span className="ss-crumb"><ArrowLeft /> {s.name}</span>
+          <div className="ss-crumb-right">
+            <span className="ss-live" title={'Loaded from api.getSiteStatus() — updated ' + ago}><i />Live · {ago}</span>
+            <div className="ss-switch" role="tablist" aria-label="Site state">
+              {s.order.map((id) => (
+                <button
+                  key={id}
+                  className={'ss-switch-btn' + (id === s.status ? ' active' : '') + (switching === id ? ' loading' : '')}
+                  onClick={() => setStatus(id)}
+                  disabled={!!switching}
+                >{cap(id)}</button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -136,10 +165,10 @@ export default function SiteStatus() {
           </div>
 
           <div className="ss-stats">
-            <Stat value={info.weatherValue} sub={info.weatherSub} />
-            <Stat value={info.gridValue} sub={info.gridSub} />
-            <Stat value={<>{info.modulesValue} <span className="ss-bang">!</span></>} sub={info.modulesSub} />
-            <Stat value={info.capacityValue} sub={info.capacitySub} />
+            <Stat value={s.weather.value} sub={s.weather.sub} />
+            <Stat value={s.grid.value} sub={s.grid.sub} />
+            <Stat value={<>{s.modules.value} <span className="ss-bang">!</span></>} sub={s.modules.sub} />
+            <Stat value={s.store.value} sub={s.store.sub} />
           </div>
 
           <div className="ss-reports">
@@ -157,11 +186,11 @@ export default function SiteStatus() {
 
           <aside className="ss-rack">
             <div className="ss-rack-head">
-              <span className="ss-rack-title">{rack.name} <Chevron /></span>
+              <span className="ss-rack-title">{s.rack.name} <Chevron /></span>
               <span className="ss-rack-bt"><Bluetooth /></span>
             </div>
             <div className="ss-rack-grid">
-              {rack.batteries.map((b) => (
+              {s.rack.batteries.map((b) => (
                 <div className="ss-batt" key={b.id}>
                   <div className="ss-batt-left">
                     <div className="ss-batt-name">{b.name} <Chevron />{b.alert && <span className="ss-alert">ALERT</span>}</div>
