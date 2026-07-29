@@ -561,6 +561,13 @@ body {
 .ss-switch-btn:disabled { cursor: default; }
 .ss-switch-btn.loading { opacity: 0.6; }
 
+/* grid-cause control — triggers the discharge/recharge cascade */
+.ss-grid-btn { display: inline-flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: -0.01em; color: #fff; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 999px; padding: 8px 16px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.ss-grid-btn:hover { background: rgba(255,255,255,0.1); }
+.ss-grid-btn.danger { color: var(--orange); border-color: color-mix(in srgb, var(--orange) 40%, transparent); background: color-mix(in srgb, var(--orange) 12%, transparent); }
+.ss-grid-btn.danger:hover { background: color-mix(in srgb, var(--orange) 20%, transparent); }
+.ss-grid-btn svg { opacity: 0.9; }
+
 /* layout: headline+bar+stats+reports on the left, actions+rack on the right */
 .ss-body {
   display: grid; grid-template-columns: 1fr 480px; column-gap: 40px; align-items: start;
@@ -576,8 +583,8 @@ body {
 
 /* capacity bar */
 .ss-bar { grid-area: bar; position: relative; height: 116px; border-radius: 12px; overflow: hidden; margin-bottom: 48px; }
-.ss-bar-track { position: absolute; inset: 0; border-radius: 12px; }
-.ss-bar-fill { position: relative; height: 100%; border-radius: 12px; display: flex; align-items: center; justify-content: flex-end; padding-right: 30px; overflow: hidden; min-width: 90px; }
+.ss-bar-track { position: absolute; inset: 0; border-radius: 12px; transition: background 0.7s ease; }
+.ss-bar-fill { position: relative; height: 100%; border-radius: 12px; display: flex; align-items: center; justify-content: flex-end; padding-right: 30px; overflow: hidden; min-width: 90px; transition: width 0.7s ease, background 0.7s ease; }
 .ss-bar-fill::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,0.10) 0 2px, transparent 2px 14px); pointer-events: none; }
 .ss-bar-pct { position: relative; z-index: 1; font-size: 96px; font-weight: 400; color: rgba(255,255,255,0.9); line-height: 1; letter-spacing: -0.04em; }
 .ss-bar-pct-sym { font-size: 38px; color: rgba(255,255,255,0.55); }
@@ -615,7 +622,9 @@ body {
 .ss-batt-right { width: 140px; border-left: 1px solid #222; display: flex; flex-direction: column; }
 .ss-batt-pct { flex: 1; text-align: right; padding: 16px 16px 0; font-size: 16px; font-weight: 400; color: #fff; }
 .ss-batt-dots { height: 40px; border-top: 1px solid #222; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 0 16px; }
-.ss-dot { width: 6px; height: 6px; border-radius: 50%; background: #6c4fff; }
+.ss-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(108,79,255,0.22); transition: background 0.4s ease; }
+.ss-dot.on { background: #6c4fff; }
+.ss-dot.amber { background: var(--yellow); }
 .ss-dot.amber { background: var(--yellow); }
 
 /* SITE STATUS — interactive bits (modal + toast for the wired buttons) */

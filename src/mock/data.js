@@ -116,52 +116,22 @@ export const batteryEvents = [
 // PV_MVP_forDEV Figma frames (StyleGuide colours). Dummy data only.
 // ---------------------------------------------------------------------------
 export const siteStatusOrder = ['normal', 'outage', 'charging']
-// Per-status VIEW of the site. The whole screen renders from exactly ONE of
-// these, chosen by the live status below. Normal / Outage / Charging are DATA
-// states, not separate screens — change the status and everything follows.
-export const siteStatusPresets = {
-  normal: {
-    label: 'Normal', headline: 'Running Normally', tone: 'voltage', capacity: 100,
-    weather: { value: 'Possible Outage', sub: 'Scattered thunderstorms, 55°F' },
-    grid:    { value: 'On Grid', sub: 'Current Status' },
-    modules: { value: '4/5', sub: 'Healthy Modules' },
-    store:   { value: '218KWH', sub: 'Capacity' },
-    batteries: [
-      { id: 1, name: 'BATTERY 1', pct: 100, alert: false }, { id: 2, name: 'BATTERY 2', pct: 100, alert: false },
-      { id: 3, name: 'BATTERY 3', pct: 100, alert: true },  { id: 4, name: 'BATTERY 4', pct: 100, alert: false },
-      { id: 5, name: 'BATTERY 5', pct: 100, alert: false }, { id: 6, name: 'BATTERY 6', pct: 100, alert: false },
-    ],
-  },
-  outage: {
-    label: 'Outage', headline: 'Experiencing an Outage', tone: 'orange', capacity: 82,
-    weather: { value: 'Storm Overhead', sub: 'Thunderstorms, 52°F' },
-    grid:    { value: 'Off Grid', sub: 'Running on storage' },
-    modules: { value: '4/5', sub: 'Healthy Modules' },
-    store:   { value: '179KWH', sub: 'Capacity' },
-    batteries: [
-      { id: 1, name: 'BATTERY 1', pct: 88, alert: false }, { id: 2, name: 'BATTERY 2', pct: 84, alert: false },
-      { id: 3, name: 'BATTERY 3', pct: 71, alert: true },  { id: 4, name: 'BATTERY 4', pct: 86, alert: false },
-      { id: 5, name: 'BATTERY 5', pct: 90, alert: false }, { id: 6, name: 'BATTERY 6', pct: 83, alert: false },
-    ],
-  },
-  charging: {
-    label: 'Charging', headline: 'Charging', tone: 'yellow', capacity: 64,
-    weather: { value: 'Clearing Skies', sub: 'Partly cloudy, 60°F' },
-    grid:    { value: 'On Grid', sub: 'Recharging storage' },
-    modules: { value: '5/5', sub: 'Healthy Modules' },
-    store:   { value: '140KWH', sub: 'Capacity' },
-    batteries: [
-      { id: 1, name: 'BATTERY 1', pct: 62, alert: false }, { id: 2, name: 'BATTERY 2', pct: 60, alert: false },
-      { id: 3, name: 'BATTERY 3', pct: 58, alert: false }, { id: 4, name: 'BATTERY 4', pct: 66, alert: false },
-      { id: 5, name: 'BATTERY 5', pct: 64, alert: false }, { id: 6, name: 'BATTERY 6', pct: 61, alert: false },
-    ],
-  },
+// Live battery telemetry — each cell has a real state-of-charge (soc). The
+// ENTIRE screen (status, capacity bar, stats, alerts, reports) is DERIVED from
+// this raw data + the grid flag. Nothing on screen is set directly: cut the
+// grid and the batteries discharge; the status, bar and alerts all follow.
+// MUTABLE, standing in for the backend row (swap for a Supabase row later).
+export const siteLive = {
+  name: 'BlueSky Hospital',
+  rackName: 'RACK 1',
+  grid: 'on',                         // ROOT cause: 'on' | 'off'. Status is derived from grid + charge.
+  batteries: [
+    { id: 1, name: 'BATTERY 1', soc: 100 }, { id: 2, name: 'BATTERY 2', soc: 100 },
+    { id: 3, name: 'BATTERY 3', soc: 100 }, { id: 4, name: 'BATTERY 4', soc: 100 },
+    { id: 5, name: 'BATTERY 5', soc: 100 }, { id: 6, name: 'BATTERY 6', soc: 100 },
+  ],
+  updatedAt: '2026-07-29T14:00:00Z',
 }
-
-// The live site record — MUTABLE, standing in for the backend row (swap for a
-// Supabase row later). Changing `status` via api.setSiteStatus drives the whole
-// screen and stamps updatedAt, so the change is evidently coming from the backend.
-export const siteLive = { name: 'BlueSky Hospital', rackName: 'RACK 1', status: 'normal', updatedAt: '2026-07-29T14:00:00Z' }
 
 export const siteReports = [
   { id: 'r1', label: 'Running normally',   tag: 'DAILY REPORT',   tone: 'neutral', date: '15 APR' },

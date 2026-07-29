@@ -21,11 +21,52 @@ import {
   stats, projects, projectStatuses, documents,
   voltageProfiles, roomPresets, sizingSpec,
   batteryUnits, batteryHistory, batteryEvents, batteryStates,
-  siteStatusOrder, siteStatusPresets, siteLive, siteReports,
+  siteLive, siteReports,
   siteReportsAll, supportTickets, serviceBookings,
 } from './data.js'
 
 const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// ---- Site status simulation ------------------------------------------------
+// The whole Site Status screen is DERIVED from raw battery soc + the grid flag.
+// Cut the grid → batteries discharge → status/bar/alerts follow from the data.
+const ALERT_SOC = 75
+function siteView() {
+  const b = siteLive.batteries
+  const capacity = Math.round(b.reduce((a, x) => a + x.soc, 0) / (b.length || 1))
+  const full = b.every((x) => x.soc >= 100)
+  const status = siteLive.grid === 'off' ? 'outage' : (full ? 'normal' : 'charging')
+  const meta = {
+    normal:   { headline: 'Running Normally',       tone: 'voltage' },
+    outage:   { headline: 'Experiencing an Outage', tone: 'orange' },
+    charging: { headline: 'Charging',               tone: 'yellow' },
+  }[status]
+  const healthy = b.filter((x) => x.soc > 0).length
+  return {
+    name: siteLive.name,
+    status, headline: meta.headline, tone: meta.tone, capacity,
+    updatedAt: siteLive.updatedAt,
+    grid: {
+      value: siteLive.grid === 'on' ? 'On Grid' : 'Off Grid',
+      sub: siteLive.grid === 'off' ? 'Running on storage' : (full ? 'Current Status' : 'Recharging storage'),
+    },
+    weather: siteLive.grid === 'off'
+      ? { value: 'Storm Overhead', sub: 'Thunderstorms, 52°F' }
+      : { value: 'Possible Outage', sub: 'Scattered thunderstorms, 55°F' },
+    modules: { value: healthy + '/' + b.length, sub: 'Healthy Modules' },
+    store: { value: Math.round(capacity * 2.18) + 'KWH', sub: 'Capacity' },
+    rack: {
+      name: siteLive.rackName,
+      batteries: b.map((x) => ({ id: x.id, name: x.name, pct: Math.round(x.soc), alert: x.soc < ALERT_SOC && x.soc > 0 })),
+    },
+    reports: siteReports.map((r) => ({ ...r })),
+    settling: siteLive.grid === 'off' ? b.some((x) => x.soc > 0) : !full, // sim still moving?
+  }
+}
+function logReport(label, tag, tone) {
+  siteReports.unshift({ id: 'r' + Date.now(), label, tag, tone, date: 'now' })
+  if (siteReports.length > 5) siteReports.length = 5
+}
 
 // Prototype sizing engine. Mirrors the SizingOutput contract; the real
 // implementation lives in the production API.
@@ -152,39 +193,33 @@ export const api = {
     return { total: batteryUnits.length, allGood: by('All good'), charging: by('Charging'), error: by('Error'), noEvent: by('No event'), avgSoc }
   },
 
-  // ---- site status (BlueSky Hospital energy overview) — DATA-DRIVEN ----
-  // getSiteStatus returns the CURRENT state (the live row + its preset). One
-  // screen, not three: everything below is derived from the live status.
+  // ---- site status (BlueSky Hospital) — DERIVED from live battery telemetry ----
   async getSiteStatus() {
     await delay()
-    const p = siteStatusPresets[siteLive.status] || siteStatusPresets.normal
-    return {
-      name: siteLive.name,
-      status: siteLive.status,
-      order: [...siteStatusOrder],
-      updatedAt: siteLive.updatedAt,
-      headline: p.headline, tone: p.tone, capacity: p.capacity,
-      weather: { ...p.weather }, grid: { ...p.grid }, modules: { ...p.modules }, store: { ...p.store },
-      rack: { name: siteLive.rackName, batteries: p.batteries.map((b) => ({ ...b })) },
-      reports: siteReports.map((r) => ({ ...r })),
-    }
+    return siteView()
   },
 
-  // setSiteStatus WRITES to the backend row → the whole screen re-renders from
-  // data, the change persists, and a report is logged (so it's visibly a
-  // round-trip, not a local UI toggle). This is where a control changes data.
-  async setSiteStatus(status) {
-    await delay(260)
-    if (siteStatusPresets[status]) {
-      siteLive.status = status
-      siteLive.updatedAt = new Date().toISOString()
-      const label = { normal: 'Back to normal', outage: 'Outage detected', charging: 'Charging started' }[status]
-      const tag = status === 'outage' ? 'OUTAGE REPORT' : 'DAILY REPORT'
-      const tone = { normal: 'primary', outage: 'danger', charging: 'neutral' }[status]
-      siteReports.unshift({ id: 'r' + Date.now(), label, tag, tone, date: 'now' })
-      if (siteReports.length > 4) siteReports.length = 4
+  // Flip the ROOT cause (grid on/off). Batteries then discharge/recharge via
+  // stepSim; the status, bar, stats and alerts all follow from the data.
+  async setGrid(on) {
+    await delay(160)
+    siteLive.grid = on ? 'on' : 'off'
+    siteLive.updatedAt = new Date().toISOString()
+    logReport(on ? 'Grid restored' : 'Grid lost', on ? 'DAILY REPORT' : 'OUTAGE REPORT', on ? 'primary' : 'danger')
+    return siteView()
+  },
+
+  // Advance the simulation one tick — discharge on outage, recharge on grid.
+  // The screen calls this on an interval while the view reports `settling`.
+  async stepSim() {
+    const b = siteLive.batteries
+    for (const x of b) {
+      x.soc = siteLive.grid === 'off'
+        ? Math.max(0, x.soc - (3 + Math.random() * 4))
+        : Math.min(100, x.soc + (4 + Math.random() * 4))
     }
-    return this.getSiteStatus()
+    siteLive.updatedAt = new Date().toISOString()
+    return siteView()
   },
 
   async getSiteReports() {

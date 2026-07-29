@@ -36,6 +36,9 @@ const ArrowRight = () => (
 const ListIcon = () => (
   <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 5h10M4 9h10M4 13h7" /></svg>
 )
+const Bolt = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" /></svg>
+)
 
 function TopBar() {
   return (
@@ -74,7 +77,6 @@ function timeAgo(iso) {
 
 export default function SiteStatus() {
   const [data, setData] = useState(null)
-  const [switching, setSwitching] = useState(null)             // status id currently being written to the backend
   const [reportsOverride, setReportsOverride] = useState(null) // full list after "see all"
   const [modal, setModal] = useState(null)                      // 'support' | 'service' | null
   const [form, setForm] = useState({ name: '', message: '', date: '', note: '' })
@@ -85,15 +87,17 @@ export default function SiteStatus() {
   useEffect(() => { api.getSiteStatus().then(setData) }, [])
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t) }, [])
 
-  // Change the site status by WRITING to the backend, then render from the
-  // returned data — the change persists and logs a report, so it's evidently a
-  // backend round-trip, not a local UI toggle.
-  async function setStatus(id) {
-    if (switching || (data && id === data.status)) return
-    setSwitching(id)
-    try { setData(await api.setSiteStatus(id)); setReportsOverride(null) }
-    finally { setSwitching(null) }
-  }
+  // Live simulation: while the system is still settling (batteries draining or
+  // recharging), advance one backend tick — the bar, %s, LEDs and status all
+  // animate FROM THE DATA. Stops on its own when steady.
+  useEffect(() => {
+    if (!data || !data.settling) return
+    const t = setTimeout(async () => { setData(await api.stepSim()) }, 650)
+    return () => clearTimeout(t)
+  }, [data])
+
+  // Flip the ROOT cause (grid). Everything else follows from the telemetry.
+  async function toggleGrid(on) { setReportsOverride(null); setData(await api.setGrid(on)) }
 
   function flash(msg) {
     setToast(msg)
@@ -135,16 +139,9 @@ export default function SiteStatus() {
           <span className="ss-crumb"><ArrowLeft /> {s.name}</span>
           <div className="ss-crumb-right">
             <span className="ss-live" title={'Loaded from api.getSiteStatus() — updated ' + ago}><i />Live · {ago}</span>
-            <div className="ss-switch" role="tablist" aria-label="Site state">
-              {s.order.map((id) => (
-                <button
-                  key={id}
-                  className={'ss-switch-btn' + (id === s.status ? ' active' : '') + (switching === id ? ' loading' : '')}
-                  onClick={() => setStatus(id)}
-                  disabled={!!switching}
-                >{cap(id)}</button>
-              ))}
-            </div>
+            {s.grid.value === 'On Grid'
+              ? <button className="ss-grid-btn danger" onClick={() => toggleGrid(false)}><Bolt /> Cut grid power</button>
+              : <button className="ss-grid-btn" onClick={() => toggleGrid(true)}><Bolt /> Restore grid</button>}
           </div>
         </div>
 
@@ -199,9 +196,11 @@ export default function SiteStatus() {
                   <div className="ss-batt-right">
                     <div className="ss-batt-pct">{b.pct}%</div>
                     <div className="ss-batt-dots">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <span key={i} className={'ss-dot' + (b.alert && i === 4 ? ' amber' : '')} />
-                      ))}
+                      {Array.from({ length: 5 }).map((_, i) => {
+                        const lit = i < Math.ceil(b.pct / 20)
+                        const top = i === Math.ceil(b.pct / 20) - 1
+                        return <span key={i} className={'ss-dot' + (lit ? ' on' : '') + (lit && b.alert && top ? ' amber' : '')} />
+                      })}
                     </div>
                   </div>
                 </div>
