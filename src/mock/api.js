@@ -125,35 +125,77 @@ function sizing({ loadKw, runtimeMinutes, voltageProfile, room }) {
   }
 }
 
-// Richer UPS sizing "profile" for the sizing screen — computed output tiles +
-// a battery discharge curve (power vs time) for the chart. Prototype maths that
-// changes plausibly with the inputs, so the screen feels genuinely functional.
-function sizingProfile({ loadKw = 500, runtimeMinutes = 15, voltageProfile = '480V', packs } = {}) {
-  const load = Number(loadKw) || 0
+// Discharge power (kW) at minute t for one UPS. BOL holds at maxKw then decays;
+// EOL (aged battery) starts declining earlier. Shared by single + aggregate so
+// the chart and tiles always agree. Returns 0 past end-of-life.
+function dischargePoint(t, maxKw, rt, tMax) {
+  const bol = t < rt ? maxKw : maxKw * Math.max(0, 1 - Math.pow((t - rt) / (tMax - rt + 0.001), 1.6))
+  const eolStart = rt * 0.7
+  const eol = t < eolStart ? maxKw : maxKw * Math.max(0, 1 - Math.pow((t - eolStart) / (rt * 0.9 + 0.001), 1.5))
+  return { bol: Math.max(0, bol), eol: Math.max(0, eol) }
+}
+
+// Richer UPS sizing "profile" for one UPS — computed output tiles + a battery
+// discharge curve. Every input that matters is reflected: kVA converts to kW,
+// useMinRacks trims the spare pack, voltage sets the DC output. Prototype maths
+// that changes plausibly with the inputs, so the screen feels genuinely functional.
+function sizingProfile({ loadKw = 500, unit = 'kW', runtimeMinutes = 15, voltageProfile = '480V', useMinRacks = false } = {}) {
+  // kVA → kW at 0.9 power factor so the Type radio actually changes the answer.
+  const load = Math.round((Number(loadKw) || 0) * (unit === 'kVA' ? 0.9 : 1))
   const rt = Number(runtimeMinutes) || 0
   const base = sizing({ loadKw: load, runtimeMinutes: rt, voltageProfile, room: {} })
-  const packsN = packs || Math.max(1, base.rackCount)
+  const minPacks = Math.max(1, base.rackCount)
+  const packsN = useMinRacks ? minPacks : minPacks + 1 // spare pack unless min-racks
+  const weightPerPack = base.rackCount > 0 ? base.totalWeightKg / base.rackCount : base.totalWeightKg
   const systemEnergy = Math.round((load * rt / 60) * 1.75 * 10) / 10
   const profileEnergy = Math.round((load * rt / 60) * 0.14 * 10) / 10
   const peakPower = Math.round(load * 0.114)
   const profileDuration = Math.round(rt * 16.3)
   const reserveEol = Math.round(rt * 0.8)
   const reserveBol = Math.round(rt * 2.9)
-  const weightLbs = Math.round(base.totalWeightKg * 2.2046)
+  const weightLbs = Math.round(weightPerPack * packsN * 2.2046) // scales with packs
   const peakCurrent = Math.round(load * 0.148)
   const output = /480/.test(voltageProfile) ? 125 : /400/.test(voltageProfile) ? 104 : 54
-  // discharge curve: kW over minutes. BOL holds then declines; EOL declines earlier.
   const maxKw = Math.round(load * 0.8)
   const tMax = Math.max(30, Math.round(rt * 2.2))
   const step = Math.max(1, Math.round(tMax / 26))
   const curve = []
   for (let t = 0; t <= tMax; t += step) {
-    const bol = t < rt ? maxKw : maxKw * Math.max(0, 1 - Math.pow((t - rt) / (tMax - rt + 0.001), 1.6))
-    const eolStart = rt * 0.7
-    const eol = t < eolStart ? maxKw : maxKw * Math.max(0, 1 - Math.pow((t - eolStart) / (rt * 0.9 + 0.001), 1.5))
-    curve.push({ t, bol: Math.round(bol), eol: Math.round(Math.max(0, eol)) })
+    const p = dischargePoint(t, maxKw, rt, tMax)
+    curve.push({ t, bol: Math.round(p.bol), eol: Math.round(p.eol) })
   }
   return { systemEnergy, profileEnergy, peakPower, profileDuration, reserveEol, reserveBol, weightLbs, peakCurrent, output, packs: packsN, maxKw, targetRuntime: rt, tMax, curve }
+}
+
+// Aggregate several UPS units into one profile: tiles sum (or take the limiting
+// value), and the chart curve is the summed load on a single shared time axis.
+function sizingAggregate(units) {
+  const list = (units && units.length ? units : [{}]).map(sizingProfile)
+  const sum = (k) => list.reduce((a, u) => a + u[k], 0)
+  const tMax = Math.max(...list.map((u) => u.tMax))
+  const target = Math.min(...list.map((u) => u.targetRuntime))
+  const maxKw = sum('maxKw')
+  const step = Math.max(1, Math.round(tMax / 26))
+  const curve = []
+  for (let t = 0; t <= tMax; t += step) {
+    let bol = 0, eol = 0
+    for (const u of list) { const p = dischargePoint(t, u.maxKw, u.targetRuntime, u.tMax); bol += p.bol; eol += p.eol }
+    curve.push({ t, bol: Math.round(bol), eol: Math.round(eol) })
+  }
+  return {
+    systemEnergy: Math.round(sum('systemEnergy') * 10) / 10,
+    profileEnergy: Math.round(sum('profileEnergy') * 10) / 10,
+    peakPower: sum('peakPower'),
+    profileDuration: Math.min(...list.map((u) => u.profileDuration)),
+    reserveEol: Math.min(...list.map((u) => u.reserveEol)),
+    reserveBol: Math.min(...list.map((u) => u.reserveBol)),
+    weightLbs: sum('weightLbs'),
+    peakCurrent: sum('peakCurrent'),
+    output: list[0].output,
+    packs: sum('packs'),
+    maxKw, targetRuntime: target, tMax, curve,
+    units: list,
+  }
 }
 
 export const api = {
@@ -238,6 +280,11 @@ export const api = {
   async computeSizingProfile(input) {
     await delay(200)
     return sizingProfile(input)
+  },
+  // Aggregate a list of UPS configs into one combined profile (tiles + chart).
+  async computeSizingAggregate(units) {
+    await delay(200)
+    return sizingAggregate(units)
   },
 
   // ---- battery telemetry ----

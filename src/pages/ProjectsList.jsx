@@ -44,11 +44,44 @@ const MoreHoriz = () => (
   </svg>
 )
 
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+const dateKey = (r) => {
+  const m = String(r.date || '').toLowerCase().match(/(\d+)\w*\s+([a-z]+)/)
+  if (!m) return 0
+  return (MONTHS.indexOf(m[2]) + 1) * 100 + Number(m[1])
+}
+const SORTS = {
+  date: { label: 'Date', cmp: (a, b) => dateKey(a) - dateKey(b) },
+  name: { label: 'Name', cmp: (a, b) => a.name.localeCompare(b.name) },
+  status: { label: 'Status', cmp: (a, b) => STAGES.findIndex((s) => s.key === a.status) - STAGES.findIndex((s) => s.key === b.status) },
+}
+const SORT_KEYS = Object.keys(SORTS)
+
 export default function ProjectsList() {
   const [rows, setRows] = useState([])
   const [view, setView] = useState('list')
+  const [sort, setSort] = useState('date')
+  const [showAdd, setShowAdd] = useState(false)
+  const [draft, setDraft] = useState({ name: '', address: '', contactPerson: '', modules: '' })
+  const [menu, setMenu] = useState(null)
 
   useEffect(() => { api.getProjects().then(setRows) }, [])
+
+  const sorted = [...rows].sort(SORTS[sort].cmp)
+  const cycleSort = () => setSort((s) => SORT_KEYS[(SORT_KEYS.indexOf(s) + 1) % SORT_KEYS.length])
+  async function addProject() {
+    if (!draft.name.trim() || !draft.address.trim()) return
+    const created = await api.addProject({ ...draft, modules: Number(draft.modules) || 0 })
+    setRows((prev) => [created, ...prev])
+    setShowAdd(false); setDraft({ name: '', address: '', contactPerson: '', modules: '' })
+  }
+  // advance a project one stage down the pipeline / remove it
+  const STAGE_KEYS = STAGES.map((s) => s.key)
+  function advance(r) {
+    const next = STAGE_KEYS[Math.min(STAGE_KEYS.indexOf(r.status) + 1, STAGE_KEYS.length - 1)]
+    setRows((prev) => prev.map((p) => (p.id === r.id ? { ...p, status: next } : p))); setMenu(null)
+  }
+  function removeProject(r) { setRows((prev) => prev.filter((p) => p.id !== r.id)); setMenu(null) }
 
   return (
     <div className="pl-page">
@@ -56,13 +89,13 @@ export default function ProjectsList() {
         <div className="pl-head">
           <div className="pl-hero">
             <h1 className="pl-title">Projects</h1>
-            <span className="pl-subtitle">45 items</span>
+            <span className="pl-subtitle">{rows.length} items</span>
           </div>
 
           <div className="pl-controls">
             <div className="pl-sort">
               <span className="pl-sort-label">Sort by</span>
-              <button className="pl-sort-value">Date <ChevronDown /></button>
+              <button className="pl-sort-value" onClick={cycleSort}>{SORTS[sort].label} <ChevronDown /></button>
             </div>
 
             <div className="pl-viewas">
@@ -73,7 +106,7 @@ export default function ProjectsList() {
               </div>
             </div>
 
-            <button className="pl-newbtn">New Project</button>
+            <button className="pl-newbtn" onClick={() => setShowAdd(true)}>New Project</button>
           </div>
         </div>
 
@@ -90,7 +123,7 @@ export default function ProjectsList() {
             </div>
 
             <div className="pl-list">
-              {rows.map((r) => (
+              {sorted.map((r) => (
                 <div className="pl-row-wrap" key={r.id}>
                   <div className="pl-row">
                     <span className="pl-cell-name">{r.name}</span>
@@ -99,7 +132,15 @@ export default function ProjectsList() {
                     <span className="pl-cell">{r.modules}</span>
                     <span className="pl-cell">{r.date}</span>
                     <span className="pl-cell">{r.contactPerson}</span>
-                    <span className="pl-cell-actions"><button className="pl-more"><MoreHoriz /></button></span>
+                    <span className="pl-cell-actions">
+                      <button className="pl-more" onClick={() => setMenu(menu === r.id ? null : r.id)}><MoreHoriz /></button>
+                      {menu === r.id && (
+                        <div className="pl-menu">
+                          <button onClick={() => advance(r)} disabled={r.status === 'INSTALLED'}>Advance stage</button>
+                          <button className="pl-menu-danger" onClick={() => removeProject(r)}>Delete</button>
+                        </div>
+                      )}
+                    </span>
                   </div>
                   <div className="pl-divider" />
                 </div>
@@ -109,7 +150,7 @@ export default function ProjectsList() {
         ) : (
           <div className="pl-board">
             {STAGES.map((st) => {
-              const items = rows.filter((r) => r.status === st.key)
+              const items = sorted.filter((r) => r.status === st.key)
               return (
                 <div className="pl-col" key={st.key}>
                   <div className="pl-col-head" style={{ '--accent': st.accent }}>
@@ -137,6 +178,28 @@ export default function ProjectsList() {
           </div>
         )}
       </div>
+
+      {showAdd && (
+        <div className="pl-modal-overlay" onClick={() => setShowAdd(false)}>
+          <div className="pl-modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="pl-modal-title">New Project</h2>
+            <label className="pl-mfield"><span>Project name *</span>
+              <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Big Data Center" autoFocus /></label>
+            <label className="pl-mfield"><span>Address *</span>
+              <input value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} placeholder="Happy Street 8, NY" /></label>
+            <div className="pl-mrow">
+              <label className="pl-mfield"><span>Contact person</span>
+                <input value={draft.contactPerson} onChange={(e) => setDraft({ ...draft, contactPerson: e.target.value })} placeholder="Sarah Adams" /></label>
+              <label className="pl-mfield"><span>Modules</span>
+                <input type="number" min="0" value={draft.modules} onChange={(e) => setDraft({ ...draft, modules: e.target.value })} placeholder="6" /></label>
+            </div>
+            <div className="pl-modal-foot">
+              <button className="pl-mbtn-ghost" onClick={() => setShowAdd(false)}>Cancel</button>
+              <button className="pl-mbtn" onClick={addProject} disabled={!draft.name.trim() || !draft.address.trim()}>Create project</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

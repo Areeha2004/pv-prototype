@@ -1,7 +1,8 @@
 // AI-EDITABLE — UPS Sizing / Configure (PV MVP, Figma frame 1489-23986
-// "Gallup Data Project - Battery System"). Dark screen: config card on the left,
-// live-computed output tiles + battery discharge chart on the right.
-// Colours + layout mirror the Figma frame exactly. Data via the mock API.
+// "Gallup Data Project - Battery System"). Dark screen: one config card per UPS
+// on the left, live-aggregated output tiles + battery discharge chart on the
+// right. Every input drives the result (kVA↔kW, min-racks, add/remove UPS).
+// Colours + layout mirror the Figma frame. Data via the mock API.
 import { useState, useEffect } from 'react'
 import { api } from '../mock/api.js'
 
@@ -9,6 +10,9 @@ const Logo = () => (<svg width="24" height="24" viewBox="0 0 24 24" fill="none" 
 const ArrowLeft = () => (<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6M6 10h11" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>)
 const Chevron = () => (<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="#dbd2ff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>)
 const Check = () => (<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6l2.5 2.5L9.5 3.5" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>)
+
+let uid = 0
+const newUps = () => ({ id: ++uid, estimateName: 'Gallup Data Hospital Project', loadKw: 500, unit: 'kW', runtimeMinutes: 15, voltageProfile: 'High Voltage (480V) - 6S', upsType: 'Eaton 93PM', useMinRacks: false, redundancy: 'N', comms: 'Modbus TCP/IP' })
 
 function Field({ label, req, children }) {
   return (
@@ -21,17 +25,15 @@ function Field({ label, req, children }) {
 function Select({ value, onChange, options }) {
   return (
     <div className="ux-select">
-      <select value={value} onChange={onChange}>
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
+      <select value={value} onChange={onChange}>{options.map((o) => <option key={o} value={o}>{o}</option>)}</select>
       <Chevron />
     </div>
   )
 }
 
 // Battery discharge chart — kW over minutes. Green BOL, orange EOL SOH,
-// blue vertical target-runtime line. Y 0..600 kW, X 0..tMax min.
-function DischargeChart({ curve, tMax, target, maxY = 600 }) {
+// blue vertical target-runtime line. Y 0..maxY kW, X 0..tMax min.
+function DischargeChart({ curve, tMax, target, maxY }) {
   const W = 1066, H = 348, padL = 66, padR = 0, padT = 8, padB = 34
   if (!curve || curve.length < 2) return null
   const iw = W - padL - padR, ih = H - padT - padB
@@ -39,7 +41,8 @@ function DischargeChart({ curve, tMax, target, maxY = 600 }) {
   const y = (v) => padT + (1 - v / maxY) * ih
   const path = (key) => curve.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p[key]).toFixed(1)}`).join(' ')
   const bolArea = `${path('bol')} L${x(tMax).toFixed(1)} ${y(0)} L${x(0).toFixed(1)} ${y(0)} Z`
-  const yTicks = [600, 500, 400, 300, 200, 100, 0]
+  const yTicks = []
+  for (let g = 0; g <= maxY; g += maxY / 6) yTicks.push(Math.round(g))
   const xTicks = []
   for (let t = 0; t <= tMax; t += 5) xTicks.push(t)
   return (
@@ -69,15 +72,77 @@ const Tile = ({ label, value }) => (
   <div className="ux-tile"><div className="ux-tile-l">{label}</div><div className="ux-tile-v">{value}</div></div>
 )
 
+function UpsCard({ ups, index, unitEnergy, opts, onField, onRemove, canRemove }) {
+  const [advanced, setAdvanced] = useState(false)
+  const set = (k, v) => onField(index, k, v)
+  return (
+    <div className="ux-card">
+      <div className="ux-card-head">
+        <span className="ux-card-name">UPS {index + 1}</span><span className="ux-dot" />
+        <span className="ux-card-energy">{unitEnergy != null ? unitEnergy : '—'} kWH</span>
+        {canRemove && <button className="ux-remove" title="Remove UPS" onClick={() => onRemove(index)}>×</button>}
+      </div>
+
+      <Field label="Voltage Profile" req>
+        <Select value={ups.voltageProfile} onChange={(e) => set('voltageProfile', e.target.value)} options={opts.voltageProfiles.length ? opts.voltageProfiles : [ups.voltageProfile]} />
+      </Field>
+      <Field label="Estimate name" req>
+        <input className="ux-input" value={ups.estimateName} onChange={(e) => set('estimateName', e.target.value)} />
+      </Field>
+      <div className="ux-row2">
+        <Field label="Power load for UPS" req>
+          <input className="ux-input" type="number" value={ups.loadKw} onChange={(e) => set('loadKw', e.target.value)} />
+        </Field>
+        <Field label="Type" req>
+          <div className="ux-radios">
+            <button className={'ux-radio' + (ups.unit === 'kW' ? ' on' : '')} onClick={() => set('unit', 'kW')}><span className="ux-dotr" />kW</button>
+            <button className={'ux-radio' + (ups.unit === 'kVA' ? ' on' : '')} onClick={() => set('unit', 'kVA')}><span className="ux-dotr" />kVA</button>
+          </div>
+        </Field>
+      </div>
+      <div className="ux-row2">
+        <Field label="Runtime for UPS (min)" req>
+          <input className="ux-input" type="number" value={ups.runtimeMinutes} onChange={(e) => set('runtimeMinutes', e.target.value)} />
+        </Field>
+        <label className="ux-check">
+          <input type="checkbox" checked={ups.useMinRacks} onChange={(e) => set('useMinRacks', e.target.checked)} />
+          <span className="ux-check-box">{ups.useMinRacks && <Check />}</span>Use minimum racks
+        </label>
+      </div>
+      <Field label="UPS Type" req>
+        <Select value={ups.upsType} onChange={(e) => set('upsType', e.target.value)} options={opts.upsTypes.length ? opts.upsTypes : [ups.upsType]} />
+      </Field>
+
+      <button className="ux-advanced" onClick={() => setAdvanced((a) => !a)}>{advanced ? 'Hide' : 'Show'} advanced settings</button>
+      {advanced && (
+        <div className="ux-row2">
+          <Field label="Comms">
+            <Select value={ups.comms} onChange={(e) => set('comms', e.target.value)} options={['Modbus TCP/IP', 'Modbus RTU', 'SNMP', 'BACnet']} />
+          </Field>
+          <Field label="Redundancy" req>
+            <Select value={ups.redundancy} onChange={(e) => set('redundancy', e.target.value)} options={['N', 'N+1', '2N']} />
+          </Field>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function UpsSizing() {
   const [opts, setOpts] = useState({ voltageProfiles: [], upsTypes: [] })
-  const [input, setInput] = useState({ estimateName: 'Gallup Data Hospital Project', loadKw: 500, unit: 'kW', runtimeMinutes: 15, voltageProfile: 'High Voltage (480V) - 6S', upsType: 'Eaton 93PM', useMinRacks: false, redundancy: 'N', comms: 'Modbus TCP/IP' })
-  const [advanced, setAdvanced] = useState(false)
+  const [upsList, setUpsList] = useState([newUps()])
   const [r, setR] = useState(null)
+  const [saved, setSaved] = useState(false)
 
   useEffect(() => { api.getSizingOptions().then(setOpts) }, [])
-  useEffect(() => { api.computeSizingProfile(input).then(setR) }, [input.loadKw, input.runtimeMinutes, input.voltageProfile])
-  const set = (k, v) => setInput((s) => ({ ...s, [k]: v }))
+  // recompute whenever ANY sizing-relevant field of ANY UPS changes
+  const sig = JSON.stringify(upsList.map((u) => [u.loadKw, u.unit, u.runtimeMinutes, u.voltageProfile, u.useMinRacks]))
+  useEffect(() => { api.computeSizingAggregate(upsList).then(setR) }, [sig])
+
+  const setField = (i, k, v) => { setSaved(false); setUpsList((l) => l.map((u, j) => (j === i ? { ...u, [k]: v } : u))) }
+  const addUps = () => { setSaved(false); setUpsList((l) => [...l, newUps()]) }
+  const removeUps = (i) => { setSaved(false); setUpsList((l) => l.filter((_, j) => j !== i)) }
+  const maxY = r ? Math.max(600, Math.ceil((r.maxKw * 1.25) / 100) * 100) : 600
 
   return (
     <div className="ux-page">
@@ -97,59 +162,16 @@ export default function UpsSizing() {
         </div>
 
         <div className="ux-cols">
-          {/* ---- left config card ---- */}
+          {/* ---- left: one card per UPS ---- */}
           <div className="ux-side">
-            <div className="ux-card">
-              <div className="ux-card-head"><span className="ux-card-name">UPS 1</span><span className="ux-dot" /><span className="ux-card-energy">{r ? r.systemEnergy : '—'} kWH</span></div>
-
-              <Field label="Voltage Profile" req>
-                <Select value={input.voltageProfile} onChange={(e) => set('voltageProfile', e.target.value)} options={opts.voltageProfiles.length ? opts.voltageProfiles : [input.voltageProfile]} />
-              </Field>
-              <Field label="Estimate name" req>
-                <input className="ux-input" value={input.estimateName} onChange={(e) => set('estimateName', e.target.value)} />
-              </Field>
-              <div className="ux-row2">
-                <Field label="Power load for UPS" req>
-                  <input className="ux-input" type="number" value={input.loadKw} onChange={(e) => set('loadKw', e.target.value)} />
-                </Field>
-                <Field label="Type" req>
-                  <div className="ux-radios">
-                    <button className={'ux-radio' + (input.unit === 'kW' ? ' on' : '')} onClick={() => set('unit', 'kW')}><span className="ux-dotr" />kW</button>
-                    <button className={'ux-radio' + (input.unit === 'kVA' ? ' on' : '')} onClick={() => set('unit', 'kVA')}><span className="ux-dotr" />kVA</button>
-                  </div>
-                </Field>
-              </div>
-              <div className="ux-row2">
-                <Field label="Runtime for UPS (min)" req>
-                  <input className="ux-input" type="number" value={input.runtimeMinutes} onChange={(e) => set('runtimeMinutes', e.target.value)} />
-                </Field>
-                <label className="ux-check">
-                  <input type="checkbox" checked={input.useMinRacks} onChange={(e) => set('useMinRacks', e.target.checked)} />
-                  <span className="ux-check-box">{input.useMinRacks && <Check />}</span>Use minimum racks
-                </label>
-              </div>
-              <Field label="UPS Type" req>
-                <Select value={input.upsType} onChange={(e) => set('upsType', e.target.value)} options={opts.upsTypes.length ? opts.upsTypes : [input.upsType]} />
-              </Field>
-
-              <button className="ux-advanced" onClick={() => setAdvanced((a) => !a)}>Show advanced settings</button>
-              {advanced && (
-                <div className="ux-row2">
-                  <Field label="Comms">
-                    <Select value={input.comms} onChange={(e) => set('comms', e.target.value)} options={['Modbus TCP/IP', 'Modbus RTU', 'SNMP', 'BACnet']} />
-                  </Field>
-                  <Field label="Redundancy" req>
-                    <Select value={input.redundancy} onChange={(e) => set('redundancy', e.target.value)} options={['N', 'N+1', '2N']} />
-                  </Field>
-                </div>
-              )}
-            </div>
-
-            <button className="ux-addups">Add another UPS</button>
-            <button className="ux-save">Save project</button>
+            {upsList.map((ups, i) => (
+              <UpsCard key={ups.id} ups={ups} index={i} unitEnergy={r && r.units[i] ? r.units[i].systemEnergy : null} opts={opts} onField={setField} onRemove={removeUps} canRemove={upsList.length > 1} />
+            ))}
+            <button className="ux-addups" onClick={addUps}>Add another UPS</button>
+            <button className={'ux-save' + (saved ? ' done' : '')} onClick={() => setSaved(true)}>{saved ? 'Saved ✓' : 'Save project'}</button>
           </div>
 
-          {/* ---- right output panel ---- */}
+          {/* ---- right: aggregated output ---- */}
           <div className="ux-main">
             <div className="ux-stats">
               <Tile label="Profile Duration" value={r ? r.profileDuration + ' min' : '—'} />
@@ -166,7 +188,7 @@ export default function UpsSizing() {
                 <span className="ux-leg"><i style={{ background: '#ffbf10' }} />At EOL SOH</span>
                 <span className="ux-leg"><i style={{ background: '#00a3e4' }} />Target Runtime</span>
               </div>
-              {r && <DischargeChart curve={r.curve} tMax={r.tMax} target={r.targetRuntime} />}
+              {r && <DischargeChart curve={r.curve} tMax={r.tMax} target={r.targetRuntime} maxY={maxY} />}
             </div>
 
             <div className="ux-stats ux-stats-bottom">
