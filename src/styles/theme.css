@@ -550,8 +550,10 @@ body {
 .ss-crumb-right { display: inline-flex; align-items: center; gap: 16px; }
 
 /* "live from the backend" indicator — pulsing dot + how long ago data loaded */
-.ss-live { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.02em; color: rgba(255,255,255,0.5); white-space: nowrap; }
+/* Live indicator + grid control live in the top bar (light) now, not the screen. */
+.ss-live { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.01em; color: rgba(23,23,29,0.55); white-space: nowrap; }
 .ss-live i { width: 7px; height: 7px; border-radius: 50%; background: #05cd99; animation: ss-pulse 2s infinite; }
+.ss-topbar-sep { width: 1px; height: 22px; background: rgba(23,23,29,0.14); }
 @keyframes ss-pulse { 0% { box-shadow: 0 0 0 0 rgba(5,205,153,0.5) } 70% { box-shadow: 0 0 0 6px rgba(5,205,153,0) } 100% { box-shadow: 0 0 0 0 rgba(5,205,153,0) } }
 
 /* state switcher (prototype control that WRITES status to the backend) */
@@ -562,11 +564,11 @@ body {
 .ss-switch-btn.loading { opacity: 0.6; }
 
 /* grid-cause control — triggers the discharge/recharge cascade */
-.ss-grid-btn { display: inline-flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: -0.01em; color: #fff; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 999px; padding: 8px 16px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
-.ss-grid-btn:hover { background: rgba(255,255,255,0.1); }
-.ss-grid-btn.danger { color: var(--orange); border-color: color-mix(in srgb, var(--orange) 40%, transparent); background: color-mix(in srgb, var(--orange) 12%, transparent); }
-.ss-grid-btn.danger:hover { background: color-mix(in srgb, var(--orange) 20%, transparent); }
-.ss-grid-btn svg { opacity: 0.9; }
+.ss-grid-btn { display: inline-flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; color: #fff; background: #17171d; border: 1px solid transparent; border-radius: 8px; padding: 9px 16px; cursor: pointer; transition: filter 0.15s, transform 0.05s; }
+.ss-grid-btn:hover { filter: brightness(1.15); }
+.ss-grid-btn:active { transform: translateY(1px); }
+.ss-grid-btn.danger { background: var(--orange); color: #fff; }
+.ss-grid-btn svg { opacity: 0.95; }
 
 /* layout: headline+bar+stats+reports on the left, actions+rack on the right */
 .ss-body {

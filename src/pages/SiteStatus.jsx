@@ -40,7 +40,7 @@ const Bolt = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" /></svg>
 )
 
-function TopBar() {
+function TopBar({ ago, grid, onToggleGrid }) {
   return (
     <header className="ss-topbar">
       <div className="ss-logo"><Logo /></div>
@@ -49,6 +49,15 @@ function TopBar() {
         <button className="ss-nav-link">Projects</button>
       </nav>
       <div className="ss-topbar-right">
+        {grid && (
+          <>
+            <span className="ss-live" title={'Live from api.getSiteStatus() — updated ' + ago}><i />Live · {ago}</span>
+            {grid === 'On Grid'
+              ? <button className="ss-grid-btn danger" onClick={() => onToggleGrid(false)}><Bolt /> Cut grid power</button>
+              : <button className="ss-grid-btn" onClick={() => onToggleGrid(true)}><Bolt /> Restore grid</button>}
+            <span className="ss-topbar-sep" />
+          </>
+        )}
         <button className="ss-icon-btn"><Chat /></button>
         <button className="ss-icon-btn ss-has-dot"><Bell /></button>
         <span className="ss-avatar" />
@@ -140,17 +149,11 @@ export default function SiteStatus() {
 
   return (
     <div className="ss-page">
-      <TopBar />
+      <TopBar ago={ago} grid={s.grid.value} onToggleGrid={toggleGrid} />
 
       <main className="ss-main">
         <div className="ss-crumb-row">
           <span className="ss-crumb"><ArrowLeft /> {s.name}</span>
-          <div className="ss-crumb-right">
-            <span className="ss-live" title={'Loaded from api.getSiteStatus() — updated ' + ago}><i />Live · {ago}</span>
-            {s.grid.value === 'On Grid'
-              ? <button className="ss-grid-btn danger" onClick={() => toggleGrid(false)}><Bolt /> Cut grid power</button>
-              : <button className="ss-grid-btn" onClick={() => toggleGrid(true)}><Bolt /> Restore grid</button>}
-          </div>
         </div>
 
         <div className="ss-body">
