@@ -12,6 +12,14 @@ const STATUS_LABEL = {
   'SHIPPED': 'Shipped',
   'INSTALLED': 'Installed',
 }
+// kanban column order + accent colour per pipeline stage
+const STAGES = [
+  { key: 'QUOTE SENT', accent: '#8a7bff' },
+  { key: 'PO RECEIVED', accent: '#00a4e4' },
+  { key: 'PROCESSING', accent: '#ffbf10' },
+  { key: 'SHIPPED', accent: '#ff8a3d' },
+  { key: 'INSTALLED', accent: '#37d67a' },
+]
 
 const ChevronDown = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -69,32 +77,65 @@ export default function ProjectsList() {
           </div>
         </div>
 
-        <div className="pl-colhead">
-          <span>NAME</span>
-          <span>Address</span>
-          <span>STATUS</span>
-          <span>MODULES</span>
-          <span>DATE</span>
-          <span>Contact Person</span>
-          <span>ACTIONS</span>
-        </div>
-
-        <div className="pl-list">
-          {rows.map((r) => (
-            <div className="pl-row-wrap" key={r.id}>
-              <div className="pl-row">
-                <span className="pl-cell-name">{r.name}</span>
-                <span className="pl-cell">{r.address}</span>
-                <span className="pl-cell">{STATUS_LABEL[r.status] || r.status}</span>
-                <span className="pl-cell">{r.modules}</span>
-                <span className="pl-cell">{r.date}</span>
-                <span className="pl-cell">{r.contactPerson}</span>
-                <span className="pl-cell-actions"><button className="pl-more"><MoreHoriz /></button></span>
-              </div>
-              <div className="pl-divider" />
+        {view === 'list' ? (
+          <>
+            <div className="pl-colhead">
+              <span>NAME</span>
+              <span>Address</span>
+              <span>STATUS</span>
+              <span>MODULES</span>
+              <span>DATE</span>
+              <span>Contact Person</span>
+              <span>ACTIONS</span>
             </div>
-          ))}
-        </div>
+
+            <div className="pl-list">
+              {rows.map((r) => (
+                <div className="pl-row-wrap" key={r.id}>
+                  <div className="pl-row">
+                    <span className="pl-cell-name">{r.name}</span>
+                    <span className="pl-cell">{r.address}</span>
+                    <span className="pl-cell">{STATUS_LABEL[r.status] || r.status}</span>
+                    <span className="pl-cell">{r.modules}</span>
+                    <span className="pl-cell">{r.date}</span>
+                    <span className="pl-cell">{r.contactPerson}</span>
+                    <span className="pl-cell-actions"><button className="pl-more"><MoreHoriz /></button></span>
+                  </div>
+                  <div className="pl-divider" />
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="pl-board">
+            {STAGES.map((st) => {
+              const items = rows.filter((r) => r.status === st.key)
+              return (
+                <div className="pl-col" key={st.key}>
+                  <div className="pl-col-head" style={{ '--accent': st.accent }}>
+                    <span className="pl-col-dot" />
+                    <span className="pl-col-name">{STATUS_LABEL[st.key] || st.key}</span>
+                    <span className="pl-col-count">{items.length}</span>
+                  </div>
+                  <div className="pl-col-body">
+                    {items.map((r) => (
+                      <div className="pl-card" key={r.id} style={{ '--accent': st.accent }}>
+                        <div className="pl-card-name">{r.name}</div>
+                        <div className="pl-card-addr">{r.address}</div>
+                        <div className="pl-card-foot">
+                          <span className="pl-card-mods">{r.modules} modules</span>
+                          <span className="pl-card-date">{r.date}</span>
+                        </div>
+                        <div className="pl-card-contact">{r.contactPerson}</div>
+                      </div>
+                    ))}
+                    {items.length === 0 && <div className="pl-col-empty">No projects</div>}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
