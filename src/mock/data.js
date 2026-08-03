@@ -46,6 +46,37 @@ export const documents = [
   { id: 'DOC-5005', projectId: 'PRJ-1046', name: 'Rack layout — Orbital Quincy', type: 'TECHNICAL_DATA_SHEET', format: 'CAD', createdAt: '2026-07-11T11:05:00Z' },
 ]
 
+// Companies (tenants) with their locations + users — mirrors @pv/shared Company/User.
+export const companies = [
+  {
+    id: 'CMP-1', name: 'Evergreen Hospital', contactEmail: 'tim@evergreenhospital.com',
+    address: '1234 Main St. Nowhere, CA 11234', phone: '805-123-1234',
+    locations: [
+      { id: 'L1', name: 'Location 1', address: '742 Ocean Breeze Lane, Miami, FL 33139' },
+      { id: 'L2', name: 'Location 2', address: '1185 Lexington Court, New York, NY 10021' },
+      { id: 'L3', name: 'Location 3', address: '56 Beacon Hollow Street, Boston, MA 02116' },
+      { id: 'L4', name: 'Location 4', address: '389 Mission Ridge Avenue, San Francisco, CA 94105' },
+    ],
+    users: [
+      { id: 'U1', name: 'Tim Reyes', email: 'tim@evergreenhospital.com', role: 'ADMIN', phone: '805-123-1234' },
+      { id: 'U2', name: 'Dana Cole', email: 'dana@evergreenhospital.com', role: 'ENGINEER', phone: '805-123-4571' },
+      { id: 'U3', name: 'Priya Nair', email: 'priya@evergreenhospital.com', role: 'VIEWER', phone: '805-123-8890' },
+    ],
+  },
+  {
+    id: 'CMP-2', name: 'Northgate Systems', contactEmail: 'ops@northgate.io',
+    address: '44 Commerce Dr, Dallas, TX 75201', phone: '214-555-0102',
+    locations: [
+      { id: 'L5', name: 'Location 1', address: '900 Riverside Pkwy, Dallas, TX 75201' },
+      { id: 'L6', name: 'Location 2', address: '210 Harbor View, Seattle, WA 98101' },
+    ],
+    users: [
+      { id: 'U4', name: 'Marcus Bell', email: 'marcus@northgate.io', role: 'ADMIN', phone: '214-555-0110' },
+      { id: 'U5', name: 'Amelia Chen', email: 'amelia@northgate.io', role: 'ENGINEER', phone: '214-555-0142' },
+    ],
+  },
+]
+
 // ---------------------------------------------------------------------------
 // UPS SIZING — mirrors SizingInput / SizingOutput in @pv/shared.
 // ---------------------------------------------------------------------------
@@ -109,3 +140,42 @@ export const batteryEvents = [
   { id: 'EV-9004', unit: 'BAT-02', site: 'Dallas East', severity: 'Info', message: 'Charge cycle started', at: '2026-07-22T12:04:00Z' },
   { id: 'EV-9005', unit: 'BAT-03', site: 'Ashburn 7', severity: 'Warning', message: 'Temperature above 40°C', at: '2026-07-22T09:38:00Z' },
 ]
+
+// ---------------------------------------------------------------------------
+// SITE STATUS — BlueSky Hospital energy overview. Three states the
+// client flips between: Normal / Outage / Charging. Reproduced from the
+// PV_MVP_forDEV Figma frames (StyleGuide colours). Dummy data only.
+// ---------------------------------------------------------------------------
+export const siteStatusOrder = ['normal', 'outage', 'charging']
+// Live battery telemetry — each cell has a real state-of-charge (soc). The
+// ENTIRE screen (status, capacity bar, stats, alerts, reports) is DERIVED from
+// this raw data + the grid flag. Nothing on screen is set directly: cut the
+// grid and the batteries discharge; the status, bar and alerts all follow.
+// MUTABLE, standing in for the backend row (swap for a Supabase row later).
+export const siteLive = {
+  name: 'BlueSky Hospital',
+  rackName: 'RACK 1',
+  grid: 'on',                         // ROOT cause: 'on' | 'off'. Status is derived from grid + charge.
+  batteries: [
+    { id: 1, name: 'BATTERY 1', soc: 100 }, { id: 2, name: 'BATTERY 2', soc: 100 },
+    { id: 3, name: 'BATTERY 3', soc: 100 }, { id: 4, name: 'BATTERY 4', soc: 100 },
+    { id: 5, name: 'BATTERY 5', soc: 100 }, { id: 6, name: 'BATTERY 6', soc: 100 },
+  ],
+  updatedAt: '2026-07-29T14:00:00Z',
+}
+
+export const siteReports = [
+  { id: 'r1', label: 'Running normally',   tag: 'DAILY REPORT',   tone: 'neutral', date: '15 APR' },
+  { id: 'r2', label: 'Outage at 3:04 PM',  tag: 'OUTAGE REPORT',  tone: 'danger',  date: '14 APR' },
+  { id: 'r3', label: 'Running normally',   tag: 'DAILY REPORT',   tone: 'primary', date: '13 APR' },
+]
+// Full reports list behind "SEE ALL REPORTS".
+export const siteReportsAll = [
+  ...siteReports,
+  { id: 'r4', label: 'Grid restored',          tag: 'DAILY REPORT',   tone: 'primary', date: '12 APR' },
+  { id: 'r5', label: 'Scheduled maintenance',  tag: 'SERVICE REPORT', tone: 'neutral', date: '10 APR' },
+  { id: 'r6', label: 'Running normally',        tag: 'DAILY REPORT',   tone: 'neutral', date: '09 APR' },
+]
+// Prototype write-stores for the screen's actions (a real backend would persist these).
+export const supportTickets = []
+export const serviceBookings = []
