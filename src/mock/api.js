@@ -21,6 +21,8 @@ import {
   stats, projects, projectStatuses, documents,
   voltageProfiles, roomPresets, sizingSpec,
   batteryUnits, batteryHistory, batteryEvents, batteryStates,
+  siteStatusOrder, siteStatusStates, siteInfo, siteReports, siteRack,
+  siteReportsAll, supportTickets, serviceBookings,
 } from './data.js'
 
 const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -148,5 +150,46 @@ export const api = {
     const by = (s) => batteryUnits.filter((u) => u.state === s).length
     const avgSoc = Math.round(batteryUnits.reduce((a, u) => a + u.soc, 0) / (batteryUnits.length || 1))
     return { total: batteryUnits.length, allGood: by('All good'), charging: by('Charging'), error: by('Error'), noEvent: by('No event'), avgSoc }
+  },
+
+  // ---- site status (BlueSky Hospital energy overview) ----
+  async getSiteStatus() {
+    await delay()
+    return {
+      order: [...siteStatusOrder],
+      states: JSON.parse(JSON.stringify(siteStatusStates)),
+      info: { ...siteInfo },
+      reports: siteReports.map((r) => ({ ...r })),
+      rack: { name: siteRack.name, batteries: siteRack.batteries.map((b) => ({ ...b })) },
+    }
+  },
+
+  async getSiteReports() {
+    await delay()
+    return siteReportsAll.map((r) => ({ ...r }))
+  },
+
+  // Contact Support — creates a support ticket (a real backend would persist it).
+  async createSupportTicket({ name, message } = {}) {
+    await delay(200)
+    const ticket = {
+      id: 'SUP-' + (1000 + supportTickets.length + 1),
+      site: siteInfo.name, name: name || 'Anonymous', message: message || '',
+      status: 'OPEN', createdAt: new Date().toISOString(),
+    }
+    supportTickets.unshift(ticket)
+    return { ...ticket }
+  },
+
+  // Schedule Service — creates a service booking request.
+  async scheduleService({ date, note } = {}) {
+    await delay(200)
+    const booking = {
+      id: 'SVC-' + (2000 + serviceBookings.length + 1),
+      site: siteInfo.name, date: date || 'ASAP', note: note || '',
+      status: 'REQUESTED', createdAt: new Date().toISOString(),
+    }
+    serviceBookings.unshift(booking)
+    return { ...booking }
   },
 }

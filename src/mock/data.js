@@ -109,3 +109,48 @@ export const batteryEvents = [
   { id: 'EV-9004', unit: 'BAT-02', site: 'Dallas East', severity: 'Info', message: 'Charge cycle started', at: '2026-07-22T12:04:00Z' },
   { id: 'EV-9005', unit: 'BAT-03', site: 'Ashburn 7', severity: 'Warning', message: 'Temperature above 40°C', at: '2026-07-22T09:38:00Z' },
 ]
+
+// ---------------------------------------------------------------------------
+// SITE STATUS — BlueSky Hospital energy overview. Three states the
+// client flips between: Normal / Outage / Charging. Reproduced from the
+// PV_MVP_forDEV Figma frames (StyleGuide colours). Dummy data only.
+// ---------------------------------------------------------------------------
+export const siteStatusOrder = ['normal', 'outage', 'charging']
+export const siteStatusStates = {
+  normal:   { id: 'normal',   label: 'Normal',   headline: 'Running Normally',       capacity: 100, tone: 'voltage' },
+  outage:   { id: 'outage',   label: 'Outage',   headline: 'Experiencing an Outage', capacity: 82,  tone: 'orange' },
+  charging: { id: 'charging', label: 'Charging', headline: 'Charging',               capacity: 100, tone: 'yellow' },
+}
+export const siteInfo = {
+  name: 'BlueSky Hospital',
+  weatherValue: 'Possible Outage',   weatherSub: 'Scattered thunderstorms, 55°F',
+  gridValue: 'On Grid',              gridSub: 'Current Status',
+  modulesValue: '4/5',               modulesSub: 'Healthy Modules',
+  capacityValue: '218KWH',           capacitySub: 'Capacity',
+}
+export const siteReports = [
+  { id: 'r1', label: 'Running normally',   tag: 'DAILY REPORT',   tone: 'neutral', date: '15 APR' },
+  { id: 'r2', label: 'Outage at 3:04 PM',  tag: 'OUTAGE REPORT',  tone: 'danger',  date: '14 APR' },
+  { id: 'r3', label: 'Running normally',   tag: 'DAILY REPORT',   tone: 'primary', date: '13 APR' },
+]
+export const siteRack = {
+  name: 'RACK 1',
+  batteries: [
+    { id: 1, name: 'BATTERY 1', pct: 100, alert: false },
+    { id: 2, name: 'BATTERY 2', pct: 100, alert: false },
+    { id: 3, name: 'BATTERY 3', pct: 100, alert: true },
+    { id: 4, name: 'BATTERY 4', pct: 100, alert: false },
+    { id: 5, name: 'BATTERY 5', pct: 100, alert: false },
+    { id: 6, name: 'BATTERY 6', pct: 100, alert: false },
+  ],
+}
+// Full reports list behind "SEE ALL REPORTS".
+export const siteReportsAll = [
+  ...siteReports,
+  { id: 'r4', label: 'Grid restored',          tag: 'DAILY REPORT',   tone: 'primary', date: '12 APR' },
+  { id: 'r5', label: 'Scheduled maintenance',  tag: 'SERVICE REPORT', tone: 'neutral', date: '10 APR' },
+  { id: 'r6', label: 'Running normally',        tag: 'DAILY REPORT',   tone: 'neutral', date: '09 APR' },
+]
+// Prototype write-stores for the screen's actions (a real backend would persist these).
+export const supportTickets = []
+export const serviceBookings = []
