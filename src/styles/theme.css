@@ -340,3 +340,6 @@ body {
   .nav-link span:last-child { display: none; }
   .nav-link { padding: 8px 10px; }
 }
+
+/* prototype tweak: highlight units that need attention */
+.badge-error { font-weight: 700; }
